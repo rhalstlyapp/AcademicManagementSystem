@@ -258,6 +258,9 @@ def tampilkan_master(parent):
                     jenjang_var.get(),
                 )
             refresh_prodi()
+            refresh_kur_prodi_combo()
+            refresh_kur()
+            refresh_mk_kur_combo()
             clear_prodi()
         except (AppError, mysql.connector.Error) as err:
             error_box("Program Studi", err)
@@ -436,6 +439,7 @@ def tampilkan_master(parent):
                     kur_aktif_var.get(),
                 )
             refresh_kur()
+            refresh_mk_kur_combo()
             clear_kur()
         except (AppError, mysql.connector.Error) as err:
             error_box("Kurikulum", err)
