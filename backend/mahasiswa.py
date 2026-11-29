@@ -1,5 +1,6 @@
 """Pencarian dan pengelolaan profil mahasiswa sesuai database/schema.sql."""
 from database import connection as db
+from utils import session
 from utils.permissions import ADMIN, DOSEN, require_role
 from utils.validators import (
     ValidationError,
@@ -26,11 +27,41 @@ _SELECT = (
 )
 
 
+def _prodi_dosen_login():
+    """Mengambil prodi dosen yang sedang login."""
+    pengguna = session.get_user()
+
+    if pengguna is None or pengguna.get("role") != DOSEN:
+        return None
+
+    row = db.fetch_one(
+        """
+        SELECT prodi_id
+        FROM dosen
+        WHERE user_id = %s
+          AND status NOT IN ('Pensiun', 'Keluar')
+        """,
+        (pengguna["user_id"],),
+    )
+
+    if row is None:
+        raise ValidationError(
+            "Profil dosen tidak ditemukan atau tidak aktif."
+        )
+
+    return row["prodi_id"]
+
+
 @require_role(ADMIN, DOSEN)
 def daftar(keyword=None, jurusan_id=None, prodi_id=None, angkatan=None, status=None):
-    """Daftar mahasiswa, bisa dicari dan difilter berdasarkan relasi akademik."""
+    """Daftar mahasiswa dengan pembatasan prodi untuk dosen."""
     sql = _SELECT + " WHERE 1 = 1"
     params = []
+
+    if session.get_user()["role"] == DOSEN:
+        sql += " AND m.prodi_id = %s"
+        params.append(_prodi_dosen_login())
+
     pola = pola_cari(keyword)
     if pola:
         sql += " AND (m.nim LIKE %s OR m.nama_lengkap LIKE %s)"
@@ -53,7 +84,20 @@ def daftar(keyword=None, jurusan_id=None, prodi_id=None, angkatan=None, status=N
 @require_role(ADMIN, DOSEN)
 def detail(mahasiswa_id):
     mahasiswa_id = cek_id(mahasiswa_id, "Mahasiswa")
-    row = db.fetch_one(_SELECT + " WHERE m.mahasiswa_id = %s", (mahasiswa_id,))
+
+    if session.get_user()["role"] == DOSEN:
+        prodi_id = _prodi_dosen_login()
+        row = db.fetch_one(
+            _SELECT
+            + " WHERE m.mahasiswa_id = %s AND m.prodi_id = %s",
+            (mahasiswa_id, prodi_id),
+        )
+    else:
+        row = db.fetch_one(
+            _SELECT + " WHERE m.mahasiswa_id = %s",
+            (mahasiswa_id,),
+        )
+
     if row is None:
         raise ValidationError("Mahasiswa tidak ditemukan.")
     return row
@@ -62,7 +106,19 @@ def detail(mahasiswa_id):
 @require_role(ADMIN, DOSEN)
 def get(nim):
     nim = cek_nim(nim)
-    row = db.fetch_one(_SELECT + " WHERE m.nim = %s", (nim,))
+
+    if session.get_user()["role"] == DOSEN:
+        prodi_id = _prodi_dosen_login()
+        row = db.fetch_one(
+            _SELECT + " WHERE m.nim = %s AND m.prodi_id = %s",
+            (nim, prodi_id),
+        )
+    else:
+        row = db.fetch_one(
+            _SELECT + " WHERE m.nim = %s",
+            (nim,),
+        )
+
     if row is None:
         raise ValidationError("Mahasiswa tidak ditemukan.")
     return row
