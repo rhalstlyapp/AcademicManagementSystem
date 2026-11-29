@@ -18,65 +18,8 @@ USE siakad;
 
 -- =====================================================================
 -- BAGIAN 1
--- MIGRASI DATA NILAI LAMA
+-- VIEW TRANSKRIP
 -- =====================================================================
---
--- Bagian ini digunakan apabila database masih memiliki data pada:
---     nilai_akhir
---     krs_detail
---     krs
---     kelas
---
--- Data nilai final akan dimasukkan ke:
---     nilai_mahasiswa
---
--- Karena menggunakan INSERT IGNORE, data yang sudah ada tidak akan
--- dimasukkan ulang apabila melanggar UNIQUE:
---
---     (mahasiswa_id, mk_id, semester_id)
---
--- =====================================================================
-
--- =====================================================================
--- MIGRASI NILAI_AKHIR -> NILAI_MAHASISWA
--- =====================================================================
-
-INSERT IGNORE INTO nilai_mahasiswa (
-    mahasiswa_id,
-    mk_id,
-    semester_id,
-    nilai_angka,
-    skala_id,
-    is_final,
-    diinput_oleh,
-    finalized_at
-)
-SELECT
-    k.mahasiswa_id,
-    kl.mk_id,
-    k.semester_id,
-    na.nilai_angka,
-    na.skala_id,
-    TRUE,
-    na.diinput_oleh,
-    na.finalized_at
-FROM nilai_akhir na
-
-JOIN krs_detail kd
-    ON kd.krs_detail_id = na.krs_detail_id
-
-JOIN krs k
-    ON k.krs_id = kd.krs_id
-
-JOIN kelas kl
-    ON kl.kelas_id = kd.kelas_id
-
-WHERE na.is_final = TRUE
-  AND k.status = 'Disetujui';
-
-
--- =====================================================================
--- BAGIAN 2
 -- VIEW TRANSKRIP
 -- =====================================================================
 --
@@ -153,7 +96,7 @@ WHERE nm.is_final = TRUE;
 
 
 -- =====================================================================
--- BAGIAN 3
+-- BAGIAN 2
 -- VIEW IPS
 -- =====================================================================
 --
@@ -230,7 +173,7 @@ GROUP BY
 
 
 -- =====================================================================
--- BAGIAN 4
+-- BAGIAN 3
 -- VIEW IPK
 -- =====================================================================
 --
@@ -303,7 +246,7 @@ GROUP BY
 
 
 -- =====================================================================
--- BAGIAN 5
+-- BAGIAN 4
 -- CEK VIEW
 -- =====================================================================
 --
