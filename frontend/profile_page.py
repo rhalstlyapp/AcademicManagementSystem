@@ -421,8 +421,218 @@ def _dialog_ganti_password(parent):
 
 # ============================================================
 # MAHASISWA
+# EDIT PROFIL
+# ============================================================
+
+def _dialog_edit_profil_mahasiswa(parent, data, refresh):
+    """Dialog untuk mengubah data pribadi mahasiswa."""
+
+    dialog = tk.Toplevel(parent)
+    dialog.title("Edit Profil")
+    dialog.configure(bg=c.BG_COLOR)
+    dialog.resizable(False, False)
+    dialog.transient(parent)
+    dialog.grab_set()
+
+    frame = tk.Frame(
+        dialog,
+        bg=WARNA_KARTU,
+        padx=25,
+        pady=20,
+    )
+    frame.pack(padx=20, pady=20)
+
+    tk.Label(
+        frame,
+        text="Edit Profil",
+        font=FONT_SUBJUDUL,
+        fg=WARNA_TEKS,
+        bg=WARNA_KARTU,
+    ).grid(
+        row=0,
+        column=0,
+        columnspan=2,
+        sticky="w",
+        pady=(0, 15),
+    )
+
+    fields = [
+        ("Nama Lengkap", "nama_lengkap", 100),
+        ("Tempat Lahir", "tempat_lahir", 50),
+        ("Tanggal Lahir", "tanggal_lahir", 10),
+        ("Agama", "agama", 20),
+        ("NIK", "nik", 16),
+        ("No. HP", "no_hp", 20),
+        ("Nama Ayah", "nama_ayah", 100),
+        ("Nama Ibu", "nama_ibu", 100),
+    ]
+
+    entries = {}
+
+    for row, (label, key, _max_len) in enumerate(fields, start=1):
+        tk.Label(
+            frame,
+            text=label,
+            font=FONT_NORMAL,
+            fg=WARNA_TEKS,
+            bg=WARNA_KARTU,
+        ).grid(
+            row=row,
+            column=0,
+            sticky="nw",
+            pady=6,
+        )
+
+        entry = tk.Entry(
+            frame,
+            width=42,
+            font=FONT_NORMAL,
+        )
+        entry.insert(0, "" if data.get(key) is None else str(data.get(key)))
+        entry.grid(
+            row=row,
+            column=1,
+            padx=(15, 0),
+            pady=6,
+            sticky="ew",
+        )
+        entries[key] = entry
+
+    gender_row = len(fields) + 1
+
+    tk.Label(
+        frame,
+        text="Jenis Kelamin",
+        font=FONT_NORMAL,
+        fg=WARNA_TEKS,
+        bg=WARNA_KARTU,
+    ).grid(
+        row=gender_row,
+        column=0,
+        sticky="w",
+        pady=6,
+    )
+
+    gender = ttk.Combobox(
+        frame,
+        state="readonly",
+        width=39,
+        values=("L", "P"),
+    )
+    gender.set(data.get("jenis_kelamin") or "")
+    gender.grid(
+        row=gender_row,
+        column=1,
+        padx=(15, 0),
+        pady=6,
+        sticky="ew",
+    )
+
+    alamat_row = gender_row + 1
+
+    tk.Label(
+        frame,
+        text="Alamat",
+        font=FONT_NORMAL,
+        fg=WARNA_TEKS,
+        bg=WARNA_KARTU,
+    ).grid(
+        row=alamat_row,
+        column=0,
+        sticky="nw",
+        pady=6,
+    )
+
+    alamat = tk.Text(
+        frame,
+        width=42,
+        height=4,
+        font=FONT_NORMAL,
+    )
+    alamat.insert("1.0", "" if data.get("alamat") is None else str(data.get("alamat")))
+    alamat.grid(
+        row=alamat_row,
+        column=1,
+        padx=(15, 0),
+        pady=6,
+    )
+
+    def simpan():
+        """Meminta konfirmasi lalu menyimpan perubahan profil."""
+
+        if not messagebox.askyesno(
+            "Konfirmasi Perubahan",
+            (
+                "Simpan perubahan profil ini?\n\n"
+                "Data yang kamu ubah akan langsung diperbarui "
+                "pada database."
+            ),
+            parent=dialog,
+        ):
+            return
+
+        try:
+            profile.ubah_profil_mahasiswa(
+                nama_lengkap=entries["nama_lengkap"].get(),
+                jenis_kelamin=gender.get(),
+                tempat_lahir=entries["tempat_lahir"].get(),
+                tanggal_lahir=entries["tanggal_lahir"].get(),
+                agama=entries["agama"].get(),
+                nik=entries["nik"].get(),
+                alamat=alamat.get("1.0", "end").strip(),
+                no_hp=entries["no_hp"].get(),
+                nama_ayah=entries["nama_ayah"].get(),
+                nama_ibu=entries["nama_ibu"].get(),
+            )
+
+            messagebox.showinfo(
+                "Profil",
+                "Profil berhasil diperbarui.",
+                parent=dialog,
+            )
+            dialog.destroy()
+            refresh()
+
+        except AppError as exc:
+            messagebox.showerror(
+                "Gagal",
+                str(exc),
+                parent=dialog,
+            )
+
+        except Exception as exc:
+            messagebox.showerror(
+                "Gagal",
+                f"Profil gagal diperbarui.\n\n{exc}",
+                parent=dialog,
+            )
+
+    tk.Button(
+        frame,
+        text="Simpan Perubahan",
+        command=simpan,
+        bg=WARNA_UTAMA,
+        fg="white",
+        activebackground=c.PRIMARY_HOVER,
+        activeforeground="white",
+        relief="flat",
+        cursor="hand2",
+        padx=15,
+        pady=8,
+    ).grid(
+        row=alamat_row + 1,
+        column=0,
+        columnspan=2,
+        sticky="e",
+        pady=(15, 0),
+    )
+
+
+# ============================================================
+# MAHASISWA
 # PENGAJUAN PERUBAHAN NIM
 # ============================================================
+
 
 def _dialog_pengajuan_nim(parent, refresh):
     """Dialog pengajuan perubahan NIM."""
@@ -622,6 +832,25 @@ def _tampilkan_mahasiswa(
         kiri,
         data,
     ).pack()
+
+    tk.Button(
+        kiri,
+        text="Edit Profil",
+        command=lambda: _dialog_edit_profil_mahasiswa(
+            parent,
+            data,
+            refresh,
+        ),
+        bg=WARNA_UTAMA,
+        fg="white",
+        activebackground=c.PRIMARY_HOVER,
+        activeforeground="white",
+        relief="flat",
+        cursor="hand2",
+    ).pack(
+        fill="x",
+        pady=(10, 5),
+    )
 
     tk.Button(
         kiri,
