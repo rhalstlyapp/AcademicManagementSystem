@@ -266,7 +266,7 @@ def terapkan_tema(root):
         background=c.CARD_BG,
         fieldbackground=c.CARD_BG,
         foreground=c.TEXT_DARK,
-        rowheight=32,
+        rowheight=36,
         bordercolor=c.BORDER_COLOR,
         borderwidth=0,
     )
@@ -286,7 +286,7 @@ def terapkan_tema(root):
         background=c.PRIMARY_DARK,
         foreground=_TEKS_TERANG,
         font=c.FONT_BOLD,
-        padding=(8, 8),
+        padding=(10, 10),
         relief="flat",
     )
 
