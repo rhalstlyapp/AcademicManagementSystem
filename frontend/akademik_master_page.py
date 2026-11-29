@@ -1,94 +1,353 @@
-"""Ringkasan master akademik yang membaca backend jurusan hingga referensi nilai."""
+"""Halaman IPS, IPK, dan transkrip mahasiswa."""
 import tkinter as tk
 from tkinter import messagebox, ttk
 
 import mysql.connector
 
-from assets import colors as c
-from backend import jurusan, mata_kuliah, prodi, semester, skala_nilai
+from assets.colors import BG_COLOR, TEXT_DARK
+from backend import ipk, mahasiswa
+from utils.validators import AppError
 
 
-def _tab(notebook, title, rows, fields):
-    frame = ttk.Frame(notebook, padding=12)
-    notebook.add(frame, text=title)
-    cols = [key for key, _label, _width in fields]
-    table = ttk.Treeview(frame, columns=cols, show="headings")
-    for key, label, width in fields:
-        table.heading(key, text=label)
-        table.column(key, width=width, anchor="w", stretch=True)
-    table.tag_configure("genap", background="#F6F1EA")
-    for index, row in enumerate(rows):
-        table.insert(
-            "", "end", values=tuple(row.get(key, "") for key in cols),
-            tags=("genap" if index % 2 else "ganjil",),
-        )
-
-    scroll_y = ttk.Scrollbar(frame, orient="vertical", command=table.yview)
-    scroll_x = ttk.Scrollbar(frame, orient="horizontal", command=table.xview)
-    table.configure(yscrollcommand=scroll_y.set, xscrollcommand=scroll_x.set)
-    table.grid(row=0, column=0, sticky="nsew")
-    scroll_y.grid(row=0, column=1, sticky="ns")
-    scroll_x.grid(row=1, column=0, sticky="ew")
-    frame.rowconfigure(0, weight=1)
-    frame.columnconfigure(0, weight=1)
-
-    ttk.Label(
-        frame, text=f"{len(rows)} data", foreground=c.TEXT_MUTED,
-    ).grid(row=2, column=0, sticky="w", pady=(8, 0))
-
-
-def tampilkan_master(parent):
+def tampilkan_transkrip(parent, user):
+    """Menampilkan halaman IPS, IPK, dan transkrip."""
     for widget in parent.winfo_children():
         widget.destroy()
-    header = tk.Frame(parent, bg=c.BG_COLOR)
-    header.pack(fill="x", pady=(0, 16))
-    tk.Label(
-        header, text="Master Akademik", font=c.FONT_TITLE,
-        bg=c.BG_COLOR, fg=c.TEXT_DARK,
-    ).pack(anchor="w")
-    tk.Label(
-        header, text="Referensi jurusan, program studi, semester, dan penilaian.",
-        font=c.FONT_BODY, bg=c.BG_COLOR, fg=c.TEXT_MUTED,
-    ).pack(anchor="w", pady=(4, 0))
-    try:
-        daftar_jurusan = jurusan.daftar_jurusan()
-        program_studi = prodi.daftar_prodi()
-        daftar_semester = semester.daftar()
-        daftar_mk = mata_kuliah.daftar()
-        skala = skala_nilai.daftar()
-    except mysql.connector.Error as err:
-        messagebox.showerror("Database", str(err), parent=parent)
-        return
 
-    tabs = ttk.Notebook(parent)
-    tabs.pack(fill="both", expand=True)
-    _tab(tabs, "Jurusan", daftar_jurusan, (
-        ("kode_jurusan", "Kode", 110),
-        ("nama_jurusan", "Nama Jurusan", 280),
-    ))
-    _tab(tabs, "Program Studi", program_studi, (
-        ("kode_prodi", "Kode", 90),
-        ("nama_prodi", "Program Studi", 210),
-        ("jenjang", "Jenjang", 80),
-        ("nama_jurusan", "Jurusan", 220),
-    ))
-    _tab(tabs, "Semester", daftar_semester, (
-        ("kode_semester", "Kode", 90),
-        ("tahun_akademik", "Tahun Akademik", 130),
-        ("jenis", "Jenis", 90),
-        ("is_aktif", "Aktif", 70),
-    ))
-    _tab(tabs, "Mata Kuliah", daftar_mk, (
-        ("kode_mk", "Kode", 100),
-        ("nama_mk", "Nama Mata Kuliah", 230),
-        ("sks", "SKS", 60),
-        ("semester_paket", "Semester", 80),
-        ("nama_prodi", "Program Studi", 200),
-    ))
-    _tab(tabs, "Skala Nilai", skala, (
-        ("huruf_mutu", "Huruf", 70),
-        ("bobot_mutu", "Bobot", 80),
-        ("nilai_min", "Nilai Min", 90),
-        ("nilai_max", "Nilai Maks", 90),
-        ("is_lulus", "Lulus", 70),
-    ))
+    tk.Label(
+        parent,
+        text="Transkrip & IPK",
+        font=("Segoe UI", 20, "bold"),
+        bg=BG_COLOR,
+        fg=TEXT_DARK,
+    ).pack(anchor="w", pady=(0, 12))
+
+    # ==========================================================
+    # Pemilihan mahasiswa
+    # ==========================================================
+
+    pilihan = None
+    nims = []
+
+    # Mahasiswa melihat data miliknya sendiri.
+    selected_nim = user.get("nim")
+
+    # Admin dan dosen dapat memilih mahasiswa.
+    if user["role"] in ("admin", "dosen"):
+        try:
+            rows = mahasiswa.daftar()
+        except (AppError, mysql.connector.Error) as err:
+            messagebox.showerror(
+                "Data mahasiswa",
+                str(err),
+                parent=parent,
+            )
+            return
+
+        if not rows:
+            tk.Label(
+                parent,
+                text="Belum ada data mahasiswa.",
+                bg=BG_COLOR,
+                fg=TEXT_DARK,
+            ).pack(anchor="w")
+            return
+
+        pilihan = ttk.Combobox(
+            parent,
+            state="readonly",
+            width=58,
+            values=[
+                f"{row['nim']} - {row['nama_lengkap']}"
+                for row in rows
+            ],
+        )
+        pilihan.pack(anchor="w", pady=(0, 12))
+        pilihan.current(0)
+
+        # Backend ipk.ringkasan() membutuhkan NIM,
+        # bukan mahasiswa_id.
+        nims = [row["nim"] for row in rows]
+
+        selected_nim = nims[0]
+
+    # ==========================================================
+    # Ringkasan IPS
+    # ==========================================================
+
+    ringkasan = tk.Frame(
+        parent,
+        bg=BG_COLOR,
+    )
+    ringkasan.pack(
+        fill="x",
+        pady=(0, 14),
+    )
+
+    columns = (
+        "semester",
+        "sks",
+        "lulus",
+        "ips",
+    )
+
+    tabel_ips = ttk.Treeview(
+        ringkasan,
+        columns=columns,
+        show="headings",
+        height=5,
+    )
+
+    for col, label, width in (
+        ("semester", "Semester", 150),
+        ("sks", "SKS Diambil", 110),
+        ("lulus", "SKS Lulus", 100),
+        ("ips", "IPS", 90),
+    ):
+        tabel_ips.heading(
+            col,
+            text=label,
+        )
+        tabel_ips.column(
+            col,
+            width=width,
+            anchor="center",
+        )
+
+    tabel_ips.pack(
+        side="left",
+        fill="x",
+        expand=True,
+    )
+
+    # ==========================================================
+    # Nilai IPK
+    # ==========================================================
+
+    nilai_ipk = tk.Label(
+        ringkasan,
+        text="IPK\n-",
+        font=("Segoe UI", 17, "bold"),
+        bg="#EFE8DD",
+        padx=24,
+        pady=18,
+    )
+    nilai_ipk.pack(
+        side="left",
+        padx=(14, 0),
+        fill="y",
+    )
+
+    # ==========================================================
+    # Tabel daftar nilai
+    # ==========================================================
+
+    tk.Label(
+        parent,
+        text="Daftar Nilai",
+        font=("Segoe UI", 14, "bold"),
+        bg=BG_COLOR,
+        fg=TEXT_DARK,
+    ).pack(
+        anchor="w",
+        pady=(0, 8),
+    )
+
+    cols = (
+        "semester",
+        "kode",
+        "mata_kuliah",
+        "sks",
+        "angka",
+        "huruf",
+        "status",
+    )
+
+    tabel_nilai = ttk.Treeview(
+        parent,
+        columns=cols,
+        show="headings",
+        height=13,
+    )
+
+    headings = {
+        "semester": ("Semester", 100),
+        "kode": ("Kode", 95),
+        "mata_kuliah": ("Mata Kuliah", 240),
+        "sks": ("SKS", 55),
+        "angka": ("Nilai", 75),
+        "huruf": ("Huruf", 65),
+        "status": ("Status", 120),
+    }
+
+    for col in cols:
+        title, width = headings[col]
+
+        tabel_nilai.heading(
+            col,
+            text=title,
+        )
+
+        tabel_nilai.column(
+            col,
+            width=width,
+            anchor="w",
+        )
+
+    tabel_nilai.pack(
+        fill="both",
+        expand=True,
+    )
+
+    # ==========================================================
+    # Memuat data transkrip
+    # ==========================================================
+
+    def muat(event=None):
+        """Memuat IPS, IPK, dan daftar nilai berdasarkan NIM."""
+        nonlocal selected_nim
+
+        # ------------------------------------------------------
+        # Tentukan NIM yang akan digunakan.
+        #
+        # Mahasiswa:
+        #     menggunakan NIM dari session/user.
+        #
+        # Admin/Dosen:
+        #     menggunakan NIM dari mahasiswa yang dipilih.
+        # ------------------------------------------------------
+
+        if pilihan is not None:
+            index = pilihan.current()
+
+            if index < 0 or index >= len(nims):
+                return
+
+            selected_nim = nims[index]
+
+        if not selected_nim:
+            messagebox.showerror(
+                "Transkrip",
+                "NIM mahasiswa tidak tersedia.",
+                parent=parent,
+            )
+            return
+
+        # ------------------------------------------------------
+        # Bersihkan tabel sebelum memuat data baru.
+        # ------------------------------------------------------
+
+        for table in (
+            tabel_ips,
+            tabel_nilai,
+        ):
+            for item in table.get_children():
+                table.delete(item)
+
+        # ------------------------------------------------------
+        # Ambil seluruh data transkrip.
+        #
+        # ringkasan() membutuhkan NIM:
+        #
+        #     ipk.ringkasan(nim)
+        #
+        # BUKAN:
+        #
+        #     ipk.ringkasan(mahasiswa_id)
+        # ------------------------------------------------------
+
+        try:
+            data = ipk.ringkasan(selected_nim)
+
+        except AppError as err:
+            messagebox.showerror(
+                "Transkrip",
+                str(err),
+                parent=parent,
+            )
+            return
+
+        except mysql.connector.Error as err:
+            messagebox.showerror(
+                "Database",
+                (
+                    "Gagal memuat transkrip. "
+                    "Pastikan database/triggers_views.sql "
+                    "sudah dijalankan.\n\n"
+                    f"{err}"
+                ),
+                parent=parent,
+            )
+            return
+
+        # ======================================================
+        # Tampilkan IPK
+        # ======================================================
+
+        stat = data["ipk"]
+
+        nilai_ipk.config(
+            text=(
+                f"IPK\n"
+                f"{stat['ipk'] if stat else '-'}"
+            )
+        )
+
+        # ======================================================
+        # Tampilkan IPS per semester
+        # ======================================================
+
+        for item in data["ips"]:
+            tabel_ips.insert(
+                "",
+                "end",
+                values=(
+                    item["kode_semester"],
+                    item["sks_diambil"],
+                    item["sks_lulus"],
+                    item["ips"],
+                ),
+            )
+
+        # ======================================================
+        # Tampilkan daftar nilai
+        # ======================================================
+
+        for item in data["transkrip"]:
+            tabel_nilai.insert(
+                "",
+                "end",
+                values=(
+                    item["kode_semester"],
+                    item["kode_mk"],
+                    item["nama_mk"],
+                    item["sks"],
+                    item["nilai_akhir"],
+                    item["huruf_mutu"],
+                    item["status_kelulusan"],
+                ),
+            )
+
+    # ==========================================================
+    # Tombol muat transkrip
+    # ==========================================================
+
+    ttk.Button(
+        parent,
+        text="Muat Transkrip",
+        command=muat,
+    ).pack(
+        anchor="w",
+        pady=(8, 0),
+    )
+
+    # Admin/Dosen otomatis memuat ulang ketika mahasiswa
+    # pada Combobox diganti.
+    if pilihan is not None:
+        pilihan.bind(
+            "<<ComboboxSelected>>",
+            muat,
+        )
+
+    # Muat data pertama kali ketika halaman dibuka.
+    muat()
