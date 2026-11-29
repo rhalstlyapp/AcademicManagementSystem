@@ -89,7 +89,6 @@ def tampilkan_kelas(parent):
         "prodi",
         "kelas",
         "kuota",
-        "terdaftar",
         "dosen",
     )
 
