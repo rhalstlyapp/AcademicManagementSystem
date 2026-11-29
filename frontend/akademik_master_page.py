@@ -683,16 +683,12 @@ def tampilkan_master(parent):
     sem_kode_var = tk.StringVar()
     sem_mulai_var = tk.StringVar()
     sem_selesai_var = tk.StringVar()
-    sem_krs_mulai_var = tk.StringVar()
-    sem_krs_selesai_var = tk.StringVar()
     sem_aktif_var = tk.BooleanVar(value=False)
 
     sem_fields = (
         ("Kode Semester", sem_kode_var),
         ("Tanggal Mulai", sem_mulai_var),
         ("Tanggal Selesai", sem_selesai_var),
-        ("Mulai KRS", sem_krs_mulai_var),
-        ("Selesai KRS", sem_krs_selesai_var),
     )
     for row, (label, variable) in enumerate(sem_fields):
         make_entry(sem_form, row, label, variable, 20)
@@ -708,7 +704,7 @@ def tampilkan_master(parent):
     ).grid(row=5, column=1, sticky="w", pady=5)
 
     sem_buttons = tk.Frame(sem_form, bg=c.CARD_BG)
-    sem_buttons.grid(row=0, column=2, rowspan=6, padx=(24, 0), sticky="n")
+    sem_buttons.grid(row=0, column=2, rowspan=4, padx=(24, 0), sticky="n")
 
     sem_tree = ttk.Treeview(
         frame,
@@ -735,8 +731,6 @@ def tampilkan_master(parent):
         sem_kode_var.set("")
         sem_mulai_var.set("")
         sem_selesai_var.set("")
-        sem_krs_mulai_var.set("")
-        sem_krs_selesai_var.set("")
         sem_aktif_var.set(False)
 
     def refresh_sem():
@@ -773,8 +767,6 @@ def tampilkan_master(parent):
         sem_kode_var.set(str(row["kode_semester"]))
         sem_mulai_var.set(str(row["tgl_mulai"]))
         sem_selesai_var.set(str(row["tgl_selesai"]))
-        sem_krs_mulai_var.set(str(row["tgl_mulai_krs"]))
-        sem_krs_selesai_var.set(str(row["tgl_selesai_krs"]))
         sem_aktif_var.set(bool(row["is_aktif"]))
 
     def simpan_sem():
@@ -787,8 +779,6 @@ def tampilkan_master(parent):
                 sem_kode_var.get(),
                 sem_mulai_var.get(),
                 sem_selesai_var.get(),
-                sem_krs_mulai_var.get(),
-                sem_krs_selesai_var.get(),
                 sem_aktif_var.get(),
             )
             refresh_sem()
