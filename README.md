@@ -271,25 +271,57 @@ Aplikasi akan menampilkan halaman login terlebih dahulu sebelum mengarahkan peng
 
 ## Dokumentasi & ERD
 
-Diagram relasi entitas (**ERD**) dapat dilihat pada:
+Diagram relasi entitas (**ERD**) berikut menggambarkan struktur database SIAKAD **setelah fitur KRS dihapus**. Diagram ini mengikuti relasi yang didefinisikan pada `database/schema.sql`.
 
-```text
-docs/erd_ipk.png
+> **Catatan:** Sistem tidak lagi memiliki tabel `krs` atau `krs_detail`. Nilai mahasiswa tersimpan langsung pada `nilai_mahasiswa` dan terhubung ke mahasiswa, mata kuliah, dan semester akademik.
+
+```mermaid
+erDiagram
+    ROLES ||--o{ USERS : memiliki
+    USERS ||--o| ADMIN : memiliki
+    USERS ||--o| DOSEN : memiliki
+    USERS ||--o| MAHASISWA : memiliki
+
+    JURUSAN ||--o{ PROGRAM_STUDI : memiliki
+    PROGRAM_STUDI ||--o{ DOSEN : memiliki
+    PROGRAM_STUDI ||--o{ MAHASISWA : memiliki
+    DOSEN ||--o{ MAHASISWA : "dosen PA"
+
+    PROGRAM_STUDI ||--o{ KURIKULUM : memiliki
+    KURIKULUM ||--o{ MATA_KULIAH : memiliki
+
+    MATA_KULIAH ||--o{ PRASYARAT_MK : memiliki
+    MATA_KULIAH ||--o{ PRASYARAT_MK : prasyarat
+
+    MATA_KULIAH ||--o{ KELAS : memiliki
+    SEMESTER_AKADEMIK ||--o{ KELAS : memiliki
+    KELAS ||--o{ KELAS_DOSEN : memiliki
+    DOSEN ||--o{ KELAS_DOSEN : mengajar
+
+    MAHASISWA ||--o{ NILAI_MAHASISWA : memiliki
+    MATA_KULIAH ||--o{ NILAI_MAHASISWA : dinilai
+    SEMESTER_AKADEMIK ||--o{ NILAI_MAHASISWA : "pada semester"
+    DOSEN ||--o{ NILAI_MAHASISWA : menginput
+
+    MAHASISWA ||--o{ IP_SEMESTER : memiliki
+    SEMESTER_AKADEMIK ||--o{ IP_SEMESTER : menghitung
+
+    MAHASISWA ||--o{ TUGAS_MAHASISWA : memiliki
+    MAHASISWA ||--o{ PENGAJUAN_PERUBAHAN_NIM : mengajukan
+    USERS ||--o{ PENGAJUAN_PERUBAHAN_NIM : memproses
 ```
 
-ERD ini menggambarkan relasi antar entitas:
+### Entitas Utama
 
-- `program_studi`
-- `mahasiswa`
-- `users`
-- `mata_kuliah`
-- `semester_akademik`
-- `skala_nilai`
-- `nilai`
+- **Users & Roles:** `roles`, `users`, `admin`
+- **Struktur akademik:** `jurusan`, `program_studi`, `kurikulum`, `mata_kuliah`, `prasyarat_mk`
+- **Perkuliahan:** `semester_akademik`, `kelas`, `kelas_dosen`
+- **Nilai akademik:** `nilai_mahasiswa`, `ip_semester`
+- **Mahasiswa:** `mahasiswa`, `tugas_mahasiswa`, `pengajuan_perubahan_nim`
 
-Dokumentasi tambahan tersedia di folder `docs/`.
+**File ERD:** `docs/erd_ipk.png`
 
----
+> Jika gambar ERD di folder `docs/` diperbarui, pastikan struktur dan relasinya tetap mengikuti `database/schema.sql`.
 
 ## Keamanan
 
