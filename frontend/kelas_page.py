@@ -106,7 +106,6 @@ def tampilkan_kelas(parent):
         ("prodi", "Program Studi", 155),
         ("kelas", "Kelas", 60),
         ("kuota", "Kuota", 65),
-        ("terdaftar", "Terdaftar", 85),
         ("dosen", "Dosen Pengajar", 190),
     ):
         table.heading(
@@ -166,7 +165,6 @@ def tampilkan_kelas(parent):
                     row["nama_prodi"],
                     row["nama_kelas"],
                     row["kuota"],
-                    row["jumlah_terdaftar"],
                     row["dosen_pengajar"] or "-",
                 ),
             )
