@@ -300,6 +300,12 @@ CREATE TABLE mahasiswa (
         CHECK (
             angkatan IS NULL
             OR angkatan BETWEEN 1990 AND 2100
+        ),
+
+    CONSTRAINT chk_mhs_nim_9_digit
+        CHECK (
+            CHAR_LENGTH(nim) = 9
+            AND nim REGEXP '^[0-9]{9}$'
         )
 ) ENGINE=InnoDB;
 
@@ -948,11 +954,7 @@ CREATE TABLE pengajuan_perubahan_nim (
         )
 ) ENGINE=InnoDB;
 
-CONSTRAINT chk_mhs_nim_9_digit
-    CHECK (
-        CHAR_LENGTH(nim) = 9
-        AND nim REGEXP '^[0-9]{9}$'
-    ),
+
 
 -- =====================================================================
 -- SELESAI
