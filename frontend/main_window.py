@@ -1137,8 +1137,8 @@ def tampilkan_aplikasi(root, pengguna):
     header = tk.Frame(
         kerangka,
         bg=c.CARD_BG,
-        padx=24,
-        pady=16,
+        padx=28,
+        pady=14,
         highlightthickness=1,
         highlightbackground=c.BORDER_COLOR,
     )
@@ -1315,7 +1315,7 @@ def tampilkan_aplikasi(root, pengguna):
     sidebar = tk.Frame(
         kerangka,
         bg=c.SIDEBAR_BG,
-        width=250,
+        width=238,
     )
 
     sidebar.grid(
@@ -1336,7 +1336,7 @@ def tampilkan_aplikasi(root, pengguna):
         padx=24,
     ).pack(
         fill="x",
-        pady=(28, 12),
+        pady=(26, 14),
     )
 
     # ------------------------------------------------------------
@@ -1346,8 +1346,8 @@ def tampilkan_aplikasi(root, pengguna):
     konten = tk.Frame(
         kerangka,
         bg=c.BG_COLOR,
-        padx=32,
-        pady=32,
+        padx=30,
+        pady=28,
     )
 
     konten.grid(
@@ -1478,7 +1478,7 @@ def tampilkan_aplikasi(root, pengguna):
             bg=c.SIDEBAR_BG,
             fg=c.SIDEBAR_TEXT,
             padx=20,
-            pady=12,
+            pady=13,
         )
 
         lbl_ikon.pack(side="left")
