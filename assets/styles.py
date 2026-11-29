@@ -262,16 +262,18 @@ def terapkan_style(root):
         foreground=c.TEXT_DARK,
         fieldbackground=c.CARD_BG,
         bordercolor=c.BORDER_COLOR,
-        rowheight=30,
+        rowheight=36,
         font=c.FONT_BODY,
     )
 
     style.configure(
         "Treeview.Heading",
-        background=c.SURFACE_MUTED,
-        foreground=c.TEXT_DARK,
+        background=c.PRIMARY_DARK,
+        foreground="#FFFFFF",
         font=c.FONT_BOLD,
-        bordercolor=c.BORDER_COLOR,
+        padding=(10, 10),
+        relief="flat",
+        borderwidth=0,
     )
 
     style.map(
@@ -321,6 +323,28 @@ def terapkan_style(root):
                 "selected",
                 "#FFFFFF",
             ),
+        ],
+    )
+
+    # ========================================================
+    # SCROLLBAR
+    # ========================================================
+
+    style.configure(
+        "Vertical.TScrollbar",
+        background=c.SURFACE_MUTED,
+        troughcolor=c.BG_COLOR,
+        bordercolor=c.BG_COLOR,
+        arrowcolor=c.TEXT_MUTED,
+        relief="flat",
+        width=12,
+    )
+
+    style.map(
+        "Vertical.TScrollbar",
+        background=[
+            ("active", c.PRIMARY_LIGHT),
+            ("pressed", c.PRIMARY_ACCENT),
         ],
     )
 
