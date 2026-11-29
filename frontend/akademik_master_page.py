@@ -600,7 +600,8 @@ def tampilkan_master(parent):
             return
         selected_mk_id[0] = row["mk_id"]
         mk_kur_var.set(
-            f"{row['kode_prodi']} - {row['nama_prodi']} | {row['nama_kurikulum']}"
+            f"{row['kode_prodi']} - {row['nama_prodi']} | "
+            f"{row['nama_kurikulum']} ({row['tahun_berlaku']})"
         )
         mk_kode_var.set(row["kode_mk"])
         mk_nama_var.set(row["nama_mk"])
