@@ -273,8 +273,6 @@ INSERT IGNORE INTO semester_akademik
         jenis,
         tgl_mulai,
         tgl_selesai,
-        tgl_mulai_krs,
-        tgl_selesai_krs,
         is_aktif
     )
 
@@ -698,66 +696,7 @@ WHERE
 
 
 -- =====================================================================
--- 15. KRS MAHASISWA
--- =====================================================================
-
-INSERT IGNORE INTO krs
-    (
-        mahasiswa_id,
-        semester_id,
-        status,
-        tanggal_pengajuan,
-        tanggal_persetujuan
-    )
-
-SELECT
-    m.mahasiswa_id,
-    s.semester_id,
-    'Disetujui',
-    NOW(),
-    NOW()
-
-FROM mahasiswa m
-
-JOIN semester_akademik s
-    ON s.kode_semester = '20261'
-
-WHERE m.nim IN ('251001001', '251001002');
-
-
--- =====================================================================
--- 16. DETAIL KRS
--- =====================================================================
-
-INSERT IGNORE INTO krs_detail
-    (
-        krs_id,
-        kelas_id
-    )
-
-SELECT
-    k.krs_id,
-    kl.kelas_id
-
-FROM krs k
-
-JOIN mahasiswa m
-    ON m.mahasiswa_id = k.mahasiswa_id
-
-JOIN semester_akademik s
-    ON s.semester_id = k.semester_id
-
-JOIN kelas kl
-    ON kl.semester_id = s.semester_id
-
-WHERE
-    m.nim IN ('251001001', '251001002')
-    AND s.kode_semester = '20261';
-
-
--- =====================================================================
--- 17. NILAI MAHASISWA
--- =====================================================================
+-- 15. NILAI MAHASISWA- =====================================================================
 --
 -- Backend sekarang menggunakan tabel:
 --
