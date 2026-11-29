@@ -1,6 +1,6 @@
 # Academic Management System (SIAKAD)
 
-**Academic Management System (SIAKAD)** adalah aplikasi desktop berbasis **Python** dan **MySQL** dengan antarmuka grafis (**CustomTkinter**) yang digunakan untuk mengelola data akademik mahasiswa, nilai, serta informasi **IPS** dan **IPK**.
+**Academic Management System (SIAKAD)** adalah aplikasi desktop berbasis **Python** dan **MySQL** dengan antarmuka grafis berbasis **Tkinter/ttk** yang digunakan untuk mengelola data akademik mahasiswa, nilai, serta informasi **IPS** dan **IPK**.
 
 Project ini dikembangkan sebagai bagian dari tugas **UAS mata kuliah Basis Data**.
 
@@ -10,10 +10,11 @@ Project ini dikembangkan sebagai bagian dari tugas **UAS mata kuliah Basis Data*
 
 Academic Management System dirancang untuk membantu pengelolaan data akademik secara terstruktur melalui aplikasi GUI yang memisahkan lapisan tampilan, logika aplikasi, utilitas, dan basis data.
 
-Sistem memiliki **dua role utama**:
+Sistem memiliki **tiga role utama**:
 
-- **Admin** — mengelola data master akademik, akun mahasiswa, serta input/pengelolaan nilai.
-- **Mahasiswa** — melihat profil akademik, nilai mata kuliah, IPS, IPK, dan transkrip akademik secara mandiri.
+- **Admin** — mengelola data master akademik, akun mahasiswa, dosen, kelas, serta data nilai.
+- **Dosen** — melihat data mahasiswa dalam program studinya dan menginput nilai.
+- **Mahasiswa** — melihat profil akademik, nilai mata kuliah, IPS, IPK, transkrip, serta agenda tugas secara mandiri.
 
 ---
 
@@ -22,7 +23,7 @@ Sistem memiliki **dua role utama**:
 ### Autentikasi & Hak Akses
 
 - Login pengguna berbasis akun.
-- Kontrol akses berbasis role (**Admin** dan **Mahasiswa**).
+- Kontrol akses berbasis role (**Admin**, **Dosen**, dan **Mahasiswa**).
 - Penyimpanan password aman menggunakan *hashing* (`bcrypt`).
 - Manajemen *session* pengguna untuk mengatur navigasi dan hak akses halaman.
 
@@ -74,7 +75,8 @@ Database menggunakan **MySQL** dengan desain relasional serta penerapan berbagai
 | `mata_kuliah` | Menyimpan data mata kuliah |
 | `semester_akademik` | Menyimpan data semester akademik |
 | `skala_nilai` | Menyimpan acuan skala dan bobot nilai |
-| `nilai` | Menyimpan nilai mahasiswa dan hasil kalkulasi |
+| `nilai_mahasiswa` | Menyimpan nilai final mahasiswa untuk perhitungan akademik |
+| `nilai_akhir` | Menyimpan nilai final yang terkait dengan detail KRS |
 
 ---
 
@@ -123,7 +125,6 @@ AcademicManagementSystem/
 │   ├── mahasiswa_page.py
 │   ├── akademik_master_page.py
 │   ├── nilai_page.py
-│   ├── pengajaran.py
 │   ├── tugas_page.py
 │   └── transkrip_page.py
 │
@@ -146,7 +147,7 @@ AcademicManagementSystem/
 
 | Folder | Tanggung Jawab |
 | :--- | :--- |
-| `frontend/` | Antarmuka pengguna / GUI aplikasi menggunakan CustomTkinter |
+| `frontend/` | Antarmuka pengguna / GUI aplikasi menggunakan Tkinter/ttk |
 | `backend/` | Logika bisnis dan operasi query ke database |
 | `database/` | Koneksi database, skema tabel, seed data, trigger, view, dan script pembuatan akun admin |
 | `utils/` | Modul pendukung seperti validasi input, keamanan, manajemen session, dan permission |
@@ -158,7 +159,7 @@ AcademicManagementSystem/
 ## Teknologi yang Digunakan
 
 - **Python 3.10+**
-- **CustomTkinter**
+- **Tkinter / ttk**
 - **MySQL 8.0.16+**
 - **mysql-connector-python**
 - **bcrypt**
@@ -259,6 +260,9 @@ Aplikasi akan menampilkan halaman login terlebih dahulu sebelum mengarahkan peng
               │                 │
               ▼                 ▼
         Input Nilai        Nilai / IPK
+              │
+              ▼
+        Database MySQL
               │
               ▼
         Database MySQL
