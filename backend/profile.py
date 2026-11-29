@@ -358,9 +358,180 @@ def ganti_password(
 
 
 # ============================================================
+# PROFIL MAHASISWA
+# EDIT DATA PRIBADI
+# ============================================================
+
+def ubah_profil_mahasiswa(
+    nama_lengkap,
+    jenis_kelamin,
+    tempat_lahir,
+    tanggal_lahir,
+    agama,
+    nik,
+    alamat,
+    no_hp,
+    nama_ayah,
+    nama_ibu,
+):
+    """Mengubah data pribadi mahasiswa yang sedang login."""
+
+    pengguna = _cek_role(MAHASISWA)
+
+    mahasiswa_id = pengguna.get("mahasiswa_id")
+    if not mahasiswa_id:
+        raise ValidationError(
+            "Profil mahasiswa tidak ditemukan."
+        )
+
+    nama_lengkap = cek_nama_orang(nama_lengkap)
+
+    def opsional_teks(nilai, nama_field, maksimum):
+        nilai = "" if nilai is None else str(nilai).strip()
+        if not nilai:
+            return None
+        if len(nilai) > maksimum:
+            raise ValidationError(
+                f"{nama_field} maksimal {maksimum} karakter."
+            )
+        return nilai
+
+    jenis_kelamin = (
+        None
+        if not jenis_kelamin
+        else str(jenis_kelamin).strip().upper()
+    )
+
+    if jenis_kelamin not in (None, "L", "P"):
+        raise ValidationError(
+            "Jenis kelamin harus L atau P."
+        )
+
+    tempat_lahir = opsional_teks(
+        tempat_lahir,
+        "Tempat lahir",
+        50,
+    )
+
+    tanggal_lahir = (
+        None
+        if not tanggal_lahir
+        else str(tanggal_lahir).strip()
+    )
+
+    if tanggal_lahir:
+        try:
+            tanggal_lahir = datetime.strptime(
+                tanggal_lahir,
+                "%Y-%m-%d",
+            ).date()
+        except ValueError as exc:
+            raise ValidationError(
+                "Tanggal lahir harus menggunakan format YYYY-MM-DD."
+            ) from exc
+
+    agama = opsional_teks(
+        agama,
+        "Agama",
+        20,
+    )
+
+    nik = opsional_teks(
+        nik,
+        "NIK",
+        16,
+    )
+
+    if nik and (
+        len(nik) != 16
+        or not nik.isdigit()
+    ):
+        raise ValidationError(
+            "NIK harus terdiri dari 16 digit angka."
+        )
+
+    alamat = opsional_teks(
+        alamat,
+        "Alamat",
+        65535,
+    )
+
+    no_hp = opsional_teks(
+        no_hp,
+        "No. HP",
+        20,
+    )
+
+    nama_ayah = opsional_teks(
+        nama_ayah,
+        "Nama ayah",
+        100,
+    )
+
+    nama_ibu = opsional_teks(
+        nama_ibu,
+        "Nama ibu",
+        100,
+    )
+
+    if nik:
+        nik_lain = db.fetch_one(
+            """
+            SELECT mahasiswa_id
+            FROM mahasiswa
+            WHERE nik = %s
+              AND mahasiswa_id <> %s
+            """,
+            (
+                nik,
+                mahasiswa_id,
+            ),
+        )
+
+        if nik_lain:
+            raise ValidationError(
+                "NIK tersebut sudah digunakan mahasiswa lain."
+            )
+
+    db.execute(
+        """
+        UPDATE mahasiswa
+        SET
+            nama_lengkap = %s,
+            jenis_kelamin = %s,
+            tempat_lahir = %s,
+            tanggal_lahir = %s,
+            agama = %s,
+            nik = %s,
+            alamat = %s,
+            no_hp = %s,
+            nama_ayah = %s,
+            nama_ibu = %s
+        WHERE mahasiswa_id = %s
+        """,
+        (
+            nama_lengkap,
+            jenis_kelamin,
+            tempat_lahir,
+            tanggal_lahir,
+            agama,
+            nik,
+            alamat,
+            no_hp,
+            nama_ayah,
+            nama_ibu,
+            mahasiswa_id,
+        ),
+    )
+
+    return True
+
+
+# ============================================================
 # MAHASISWA
 # PENGAJUAN PERUBAHAN NIM
 # ============================================================
+
 
 def ajukan_perubahan_nim(
     nim_baru,
