@@ -512,12 +512,13 @@ def tampilkan_mahasiswa(parent):
         form.columnconfigure(1, weight=1)
 
         fields = {}
+        row_index = 0
 
         def add_entry(label, key, value):
-            row = len(fields)
+            nonlocal row_index
 
             ttk.Label(form, text=label).grid(
-                row=row,
+                row=row_index,
                 column=0,
                 sticky="w",
                 padx=(0, 12),
@@ -530,18 +531,19 @@ def tampilkan_mahasiswa(parent):
                 "" if value is None else str(value),
             )
             control.grid(
-                row=row,
+                row=row_index,
                 column=1,
                 sticky="ew",
                 pady=5,
             )
 
             fields[key] = control
+            row_index += 1
 
         add_entry("Nama lengkap", "nama", data["nama_lengkap"])
 
         ttk.Label(form, text="Jenis kelamin").grid(
-            row=1,
+            row=row_index,
             column=0,
             sticky="w",
             padx=(0, 12),
@@ -555,12 +557,13 @@ def tampilkan_mahasiswa(parent):
             width=32,
         )
         gender.grid(
-            row=1,
+            row=row_index,
             column=1,
             sticky="ew",
             pady=5,
         )
         gender.set(data["jenis_kelamin"] or "")
+        row_index += 1
 
         add_entry(
             "Tanggal lahir (YYYY-MM-DD)",
