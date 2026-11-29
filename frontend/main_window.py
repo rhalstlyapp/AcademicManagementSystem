@@ -98,7 +98,7 @@ HALAMAN = {
     "profil": (
         "frontend.profile_page",
         "tampilkan_profile",
-        True,
+        False,
     ),
 }
 
