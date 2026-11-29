@@ -96,7 +96,7 @@ def semester_untuk_input():
 
 @require_role(DOSEN)
 def simpan(mahasiswa_id, mk_id, semester_id, nilai_angka):
-    """Finalisasi nilai mahasiswa tanpa memerlukan pendaftaran KRS."""
+    """Finalisasi nilai mahasiswa."""
     mahasiswa_id = cek_id(mahasiswa_id, "Mahasiswa")
     mk_id = cek_id(mk_id, "Mata kuliah")
     semester_id = cek_id(semester_id, "Semester")
