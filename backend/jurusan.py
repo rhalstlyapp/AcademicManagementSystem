@@ -1,276 +1,149 @@
-"""Akses master fakultas (tabel yang menjadi induk program_studi di schema.sql)."""
-from database import connection as db
-from utils.permissions import ADMIN, require_role
-from utils.validators import ValidationError, cek_id
+"""CRUD data jurusan.
 
-
-@require_role(ADMIN)
-def daftar():
-    return db.fetch_all(
-        "SELECT fakultas_id, kode_fakultas, nama_fakultas "
-        "FROM fakultas ORDER BY nama_fakultas"
-    )
-
-
-@require_role(ADMIN)
-def detail(fakultas_id):
-    fakultas_id = cek_id(fakultas_id, "Fakultas")
-    row = db.fetch_one(
-        "SELECT fakultas_id, kode_fakultas, nama_fakultas "
-        "FROM fakultas WHERE fakultas_id = %s",
-        (fakultas_id,),
-    )
-    if row is None:
-        raise ValidationError("Fakultas tidak ditemukan.")
-    return row
-
-"""
-backend/jurusan.py
-
-Menangani data jurusan:
-- Menampilkan semua jurusan
-- Mengambil satu jurusan
-- Menambahkan jurusan
-- Mengubah jurusan
-- Menghapus jurusan
+Jurusan menjadi induk program studi pada database SIAKAD.
+Seluruh operasi master jurusan hanya dapat dilakukan oleh ADMIN.
 """
 
 from database import connection as db
 from utils.permissions import ADMIN, require_role
-
 from utils.validators import (
     ValidationError,
-    cek_kode_semester,
+    cek_id,
     cek_teks,
     cek_wajib,
     pola_cari,
 )
 
 
-# ============================================================
-# DAFTAR JURUSAN
-# ============================================================
-
 @require_role(ADMIN)
 def daftar_jurusan():
-    """
-    Mengambil semua data jurusan.
-    """
-
+    """Mengambil seluruh jurusan."""
     return db.fetch_all(
         """
-        SELECT
-            jurusan_id,
-            kode_jurusan,
-            nama_jurusan
+        SELECT jurusan_id, kode_jurusan, nama_jurusan
         FROM jurusan
         ORDER BY nama_jurusan
         """
     )
 
 
-# ============================================================
-# CARI JURUSAN
-# ============================================================
-
 @require_role(ADMIN)
 def cari_jurusan(keyword):
-    """
-    Mencari jurusan berdasarkan kode atau nama.
-    """
-
+    """Mencari jurusan berdasarkan kode atau nama."""
     keyword = pola_cari(keyword)
-
     return db.fetch_all(
         """
-        SELECT
-            jurusan_id,
-            kode_jurusan,
-            nama_jurusan
+        SELECT jurusan_id, kode_jurusan, nama_jurusan
         FROM jurusan
         WHERE kode_jurusan LIKE %s
            OR nama_jurusan LIKE %s
         ORDER BY nama_jurusan
         """,
-        (keyword, keyword)
+        (keyword, keyword),
     )
 
-
-# ============================================================
-# AMBIL SATU JURUSAN
-# ============================================================
 
 @require_role(ADMIN)
 def ambil_jurusan(jurusan_id):
-    """
-    Mengambil satu jurusan berdasarkan ID.
-    """
-
-    return db.fetch_one(
+    """Mengambil satu jurusan berdasarkan ID."""
+    jurusan_id = cek_id(jurusan_id, "ID Jurusan")
+    row = db.fetch_one(
         """
-        SELECT
-            jurusan_id,
-            kode_jurusan,
-            nama_jurusan
+        SELECT jurusan_id, kode_jurusan, nama_jurusan
         FROM jurusan
         WHERE jurusan_id = %s
         """,
-        (jurusan_id,)
+        (jurusan_id,),
     )
+    if row is None:
+        raise ValidationError("Jurusan tidak ditemukan.")
+    return row
 
-
-# ============================================================
-# TAMBAH JURUSAN
-# ============================================================
 
 @require_role(ADMIN)
 def tambah_jurusan(kode_jurusan, nama_jurusan):
-    """
-    Menambahkan jurusan baru.
-    """
-
+    """Menambahkan jurusan baru."""
     cek_wajib(kode_jurusan, "Kode jurusan")
-    cek_wajib(nama_jurusan, "Nama jurusan")
-
-    kode_jurusan = kode_jurusan.strip().upper()
+    kode_jurusan = str(kode_jurusan).strip().upper()
     nama_jurusan = cek_teks(nama_jurusan, "Nama jurusan", 100)
 
-    # Cek apakah kode sudah digunakan
-    existing = db.fetch_one(
-        """
-        SELECT jurusan_id
-        FROM jurusan
-        WHERE kode_jurusan = %s
-        """,
-        (kode_jurusan,)
-    )
-
-    if existing is not None:
-        raise ValidationError(
-            "Kode jurusan sudah digunakan."
-        )
+    if db.fetch_one(
+        "SELECT jurusan_id FROM jurusan WHERE kode_jurusan = %s",
+        (kode_jurusan,),
+    ) is not None:
+        raise ValidationError("Kode jurusan sudah digunakan.")
 
     return db.execute(
         """
-        INSERT INTO jurusan
-            (kode_jurusan, nama_jurusan)
-        VALUES
-            (%s, %s)
+        INSERT INTO jurusan (kode_jurusan, nama_jurusan)
+        VALUES (%s, %s)
         """,
-        (kode_jurusan, nama_jurusan)
+        (kode_jurusan, nama_jurusan),
     )
 
-
-# ============================================================
-# UBAH JURUSAN
-# ============================================================
 
 @require_role(ADMIN)
 def ubah_jurusan(jurusan_id, kode_jurusan, nama_jurusan):
-    """
-    Mengubah data jurusan.
-    """
-
+    """Mengubah data jurusan."""
+    jurusan_id = cek_id(jurusan_id, "ID Jurusan")
     cek_wajib(kode_jurusan, "Kode jurusan")
-    cek_wajib(nama_jurusan, "Nama jurusan")
-
-    kode_jurusan = kode_jurusan.strip().upper()
+    kode_jurusan = str(kode_jurusan).strip().upper()
     nama_jurusan = cek_teks(nama_jurusan, "Nama jurusan", 100)
 
-    # Pastikan jurusan ada
-    existing = db.fetch_one(
+    if db.fetch_one(
+        "SELECT jurusan_id FROM jurusan WHERE jurusan_id = %s",
+        (jurusan_id,),
+    ) is None:
+        raise ValidationError("Jurusan tidak ditemukan.")
+
+    if db.fetch_one(
         """
         SELECT jurusan_id
         FROM jurusan
-        WHERE jurusan_id = %s
+        WHERE kode_jurusan = %s AND jurusan_id <> %s
         """,
-        (jurusan_id,)
-    )
-
-    if existing is None:
-        raise ValidationError(
-            "Jurusan tidak ditemukan."
-        )
-
-    # Cek kode dipakai jurusan lain
-    kode_dipakai = db.fetch_one(
-        """
-        SELECT jurusan_id
-        FROM jurusan
-        WHERE kode_jurusan = %s
-          AND jurusan_id <> %s
-        """,
-        (kode_jurusan, jurusan_id)
-    )
-
-    if kode_dipakai is not None:
-        raise ValidationError(
-            "Kode jurusan sudah digunakan."
-        )
+        (kode_jurusan, jurusan_id),
+    ) is not None:
+        raise ValidationError("Kode jurusan sudah digunakan.")
 
     db.execute(
         """
         UPDATE jurusan
-        SET
-            kode_jurusan = %s,
-            nama_jurusan = %s
+        SET kode_jurusan = %s, nama_jurusan = %s
         WHERE jurusan_id = %s
         """,
-        (kode_jurusan, nama_jurusan, jurusan_id)
+        (kode_jurusan, nama_jurusan, jurusan_id),
     )
-
     return True
 
 
-# ============================================================
-# HAPUS JURUSAN
-# ============================================================
-
 @require_role(ADMIN)
 def hapus_jurusan(jurusan_id):
-    """
-    Menghapus jurusan.
+    """Menghapus jurusan yang belum memiliki program studi."""
+    jurusan_id = cek_id(jurusan_id, "ID Jurusan")
 
-    Jurusan yang masih mempunyai program studi
-    tidak dapat dihapus karena terhubung dengan FK.
-    """
+    if db.fetch_one(
+        "SELECT jurusan_id FROM jurusan WHERE jurusan_id = %s",
+        (jurusan_id,),
+    ) is None:
+        raise ValidationError("Jurusan tidak ditemukan.")
 
-    existing = db.fetch_one(
-        """
-        SELECT jurusan_id
-        FROM jurusan
-        WHERE jurusan_id = %s
-        """,
-        (jurusan_id,)
-    )
-
-    if existing is None:
-        raise ValidationError(
-            "Jurusan tidak ditemukan."
-        )
-
-    # Cek apakah masih mempunyai prodi
     jumlah_prodi = db.fetch_one(
         """
         SELECT COUNT(*) AS jumlah
         FROM program_studi
         WHERE jurusan_id = %s
         """,
-        (jurusan_id,)
+        (jurusan_id,),
     )
 
     if jumlah_prodi["jumlah"] > 0:
         raise ValidationError(
-            "Jurusan tidak dapat dihapus karena masih memiliki "
-            "program studi."
+            "Jurusan tidak dapat dihapus karena masih memiliki program studi."
         )
 
     db.execute(
-        """
-        DELETE FROM jurusan
-        WHERE jurusan_id = %s
-        """,
-        (jurusan_id,)
+        "DELETE FROM jurusan WHERE jurusan_id = %s",
+        (jurusan_id,),
     )
-
     return True
