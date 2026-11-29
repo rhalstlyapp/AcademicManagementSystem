@@ -13,10 +13,14 @@ Fitur:
 import importlib
 import tkinter as tk
 import traceback
+from pathlib import Path
 from datetime import date
 from tkinter import messagebox, ttk
 
 import mysql.connector
+from PIL import Image, ImageDraw, ImageTk
+
+from backend import profile as backend_profile
 
 from assets import colors as c
 from assets.styles import terapkan_style
@@ -1039,6 +1043,72 @@ def _buat_halaman(kunci, parent, pengguna):
 
 
 # ================================================================
+# AVATAR PENGGUNA
+# ================================================================
+
+def _perbarui_avatar_header(kanvas, pengguna):
+    """Memuat foto profil ke avatar kecil di header."""
+
+    kanvas.delete("all")
+
+    inisial = (
+        "".join(
+            kata[0]
+            for kata in str(pengguna.get("nama") or "U").split()[:2]
+        ).upper()
+        or "U"
+    )
+
+    kanvas.create_oval(
+        2, 2, 38, 38,
+        fill=c.PRIMARY_ACCENT,
+        outline="",
+    )
+    kanvas.create_text(
+        20, 20,
+        text=inisial,
+        fill=_TEKS_TERANG,
+        font=(c.FONT_FAMILY, 12, "bold"),
+    )
+
+    try:
+        foto_path = backend_profile.ambil_foto_profil()
+        if not foto_path:
+            kanvas.image = None
+            return
+
+        base_dir = Path(__file__).resolve().parent.parent
+        path_foto = (base_dir / foto_path).resolve()
+
+        if not path_foto.is_file():
+            kanvas.image = None
+            return
+
+        with Image.open(path_foto) as sumber:
+            gambar = sumber.convert("RGB")
+            sisi = min(gambar.size)
+            kiri = (gambar.width - sisi) // 2
+            atas = (gambar.height - sisi) // 2
+            gambar = gambar.crop((kiri, atas, kiri + sisi, atas + sisi))
+            gambar = gambar.resize((40, 40), Image.Resampling.LANCZOS)
+
+        mask = Image.new("L", (40, 40), 0)
+        ImageDraw.Draw(mask).ellipse((1, 1, 39, 39), fill=255)
+
+        avatar = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
+        avatar.paste(gambar, (0, 0), mask)
+
+        foto_tk = ImageTk.PhotoImage(avatar)
+        kanvas.delete("all")
+        kanvas.create_image(20, 20, image=foto_tk)
+        kanvas.image = foto_tk
+
+    except Exception:
+        # Avatar inisial tetap ditampilkan jika foto tidak dapat dimuat.
+        kanvas.image = None
+
+
+# ================================================================
 # APLIKASI UTAMA
 # ================================================================
 
@@ -1194,21 +1264,17 @@ def tampilkan_aplikasi(root, pengguna):
         padx=(0, 12),
     )
 
-    kanvas_avatar.create_oval(
-        2,
-        2,
-        38,
-        38,
-        fill=c.PRIMARY_ACCENT,
-        outline="",
+    _perbarui_avatar_header(
+        kanvas_avatar,
+        pengguna,
     )
 
-    kanvas_avatar.create_text(
-        20,
-        20,
-        text=inisial,
-        fill=_TEKS_TERANG,
-        font=(c.FONT_FAMILY, 12, "bold"),
+    root.bind(
+        "<<FotoProfilDiubah>>",
+        lambda event: _perbarui_avatar_header(
+            kanvas_avatar,
+            pengguna,
+        ),
     )
 
     teks_profil = tk.Frame(
