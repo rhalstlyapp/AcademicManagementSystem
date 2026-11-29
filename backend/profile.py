@@ -19,10 +19,30 @@ from utils.validators import (
 
 
 # ============================================================
+# KONFIGURASI FOTO PROFIL
+# ============================================================
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+FOLDER_FOTO_PROFIL = (
+    BASE_DIR / "uploads" / "profile"
+)
+
+EKSTENSI_FOTO_DIIJINKAN = {
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp",
+}
+
+
+# ============================================================
 # BANTUAN INTERNAL
 # ============================================================
 
 def _pengguna_login():
+    """Mengambil data pengguna yang sedang login."""
+
     pengguna = session.get_user()
 
     if not pengguna:
@@ -32,10 +52,14 @@ def _pengguna_login():
 
 
 def _cek_role(*roles):
+    """Memastikan pengguna mempunyai role yang diizinkan."""
+
     pengguna = _pengguna_login()
 
     if pengguna.get("role") not in roles:
-        raise AksesDitolak("Anda tidak memiliki akses untuk fitur ini.")
+        raise AksesDitolak(
+            "Anda tidak memiliki akses untuk fitur ini."
+        )
 
     return pengguna
 
@@ -45,47 +69,64 @@ def _cek_role(*roles):
 # ============================================================
 
 def profil_mahasiswa():
+    """Mengambil profil mahasiswa yang sedang login."""
+
     pengguna = _cek_role(MAHASISWA)
 
     mahasiswa_id = pengguna.get("mahasiswa_id")
 
     if not mahasiswa_id:
-        raise ValidationError("Profil mahasiswa tidak ditemukan.")
+        raise ValidationError(
+            "Profil mahasiswa tidak ditemukan."
+        )
 
-data = db.fetch_one(
-    """
-    SELECT
-        m.mahasiswa_id,
-        m.user_id,
-        u.foto_profil,
-        m.nim,
-        m.nama_lengkap,
-        m.jenis_kelamin,
-        m.tempat_lahir,
-        m.tanggal_lahir,
-        m.agama,
-        m.nik,
-        m.alamat,
-        m.no_hp,
-        m.nama_ayah,
-        m.nama_ibu,
-        m.angkatan,
-        m.status_mahasiswa,
-        p.kode_prodi,
-        p.nama_prodi,
-        p.jenjang,
-        d.nama_lengkap AS nama_dosen_pa
-    FROM mahasiswa m
-    JOIN users u ON u.user_id = m.user_id
-    JOIN program_studi p ON p.prodi_id = m.prodi_id
-    LEFT JOIN dosen d ON d.dosen_id = m.dosen_pa_id
-    WHERE m.mahasiswa_id = %s
-    """,
-    (mahasiswa_id,),
-)
+    data = db.fetch_one(
+        """
+        SELECT
+            m.mahasiswa_id,
+            m.user_id,
+            u.foto_profil,
+
+            m.nim,
+            m.nama_lengkap,
+            m.jenis_kelamin,
+            m.tempat_lahir,
+            m.tanggal_lahir,
+            m.agama,
+            m.nik,
+            m.alamat,
+            m.no_hp,
+            m.nama_ayah,
+            m.nama_ibu,
+            m.angkatan,
+            m.status_mahasiswa,
+
+            p.kode_prodi,
+            p.nama_prodi,
+            p.jenjang,
+
+            d.nama_lengkap AS nama_dosen_pa
+
+        FROM mahasiswa m
+
+        JOIN users u
+            ON u.user_id = m.user_id
+
+        JOIN program_studi p
+            ON p.prodi_id = m.prodi_id
+
+        LEFT JOIN dosen d
+            ON d.dosen_id = m.dosen_pa_id
+
+        WHERE m.mahasiswa_id = %s
+        """,
+        (mahasiswa_id,),
+    )
 
     if data is None:
-        raise ValidationError("Data mahasiswa tidak ditemukan.")
+        raise ValidationError(
+            "Data mahasiswa tidak ditemukan."
+        )
 
     return data
 
@@ -95,6 +136,8 @@ data = db.fetch_one(
 # ============================================================
 
 def profil_dosen():
+    """Mengambil profil dosen yang sedang login."""
+
     pengguna = _cek_role(DOSEN)
 
     user_id = pengguna.get("user_id")
@@ -104,6 +147,7 @@ def profil_dosen():
         SELECT
             d.dosen_id,
             d.user_id,
+
             d.nidn,
             d.nip,
             d.nama_lengkap,
@@ -112,6 +156,7 @@ def profil_dosen():
 
             u.username,
             u.email,
+            u.foto_profil,
 
             p.kode_prodi,
             p.nama_prodi,
@@ -131,7 +176,9 @@ def profil_dosen():
     )
 
     if data is None:
-        raise ValidationError("Profil dosen tidak ditemukan.")
+        raise ValidationError(
+            "Profil dosen tidak ditemukan."
+        )
 
     return data
 
@@ -141,6 +188,8 @@ def profil_dosen():
 # ============================================================
 
 def profil_admin():
+    """Mengambil profil admin yang sedang login."""
+
     pengguna = _cek_role(ADMIN)
 
     user_id = pengguna.get("user_id")
@@ -154,6 +203,7 @@ def profil_admin():
 
             u.username,
             u.email,
+            u.foto_profil,
             u.is_active,
             u.created_at,
             u.last_login_at
@@ -168,8 +218,9 @@ def profil_admin():
         (user_id,),
     )
 
-    # Kalau admin belum mempunyai baris profil,
-    # tetap tampilkan data dari users.
+    # Jika admin belum mempunyai baris
+    # pada tabel admin, tetap ambil data
+    # dari users.
     if data is None:
         data = db.fetch_one(
             """
@@ -177,12 +228,16 @@ def profil_admin():
                 u.user_id,
                 u.username,
                 u.email,
+                u.foto_profil,
                 u.is_active,
                 u.created_at,
                 u.last_login_at
+
             FROM users u
+
             JOIN roles r
                 ON r.role_id = u.role_id
+
             WHERE u.user_id = %s
               AND r.nama_role = 'admin'
             """,
@@ -190,7 +245,9 @@ def profil_admin():
         )
 
     if data is None:
-        raise ValidationError("Profil admin tidak ditemukan.")
+        raise ValidationError(
+            "Profil admin tidak ditemukan."
+        )
 
     return data
 
@@ -200,6 +257,8 @@ def profil_admin():
 # ============================================================
 
 def profil_saya():
+    """Mengambil profil berdasarkan role pengguna."""
+
     pengguna = _pengguna_login()
 
     role = pengguna.get("role")
@@ -213,15 +272,26 @@ def profil_saya():
     if role == ADMIN:
         return profil_admin()
 
-    raise AksesDitolak("Role pengguna tidak dikenal.")
+    raise AksesDitolak(
+        "Role pengguna tidak dikenal."
+    )
 
 
 # ============================================================
 # GANTI PASSWORD
 # ============================================================
 
-def ganti_password(password_lama, password_baru, konfirmasi_password):
-    pengguna = _cek_role(ADMIN, DOSEN)
+def ganti_password(
+    password_lama,
+    password_baru,
+    konfirmasi_password,
+):
+    """Mengganti password admin atau dosen."""
+
+    pengguna = _cek_role(
+        ADMIN,
+        DOSEN,
+    )
 
     password_lama = cek_wajib(
         password_lama,
@@ -269,7 +339,7 @@ def ganti_password(password_lama, password_baru, konfirmasi_password):
         )
 
     password_hash_baru = hash_password(
-        password_baru
+        password_baru,
     )
 
     db.execute(
@@ -288,18 +358,24 @@ def ganti_password(password_lama, password_baru, konfirmasi_password):
 
 
 # ============================================================
-# MAHASISWA - PENGAJUAN PERUBAHAN NIM
+# MAHASISWA
+# PENGAJUAN PERUBAHAN NIM
 # ============================================================
 
 def ajukan_perubahan_nim(
     nim_baru,
     alasan,
 ):
+    """Membuat pengajuan perubahan NIM."""
+
     pengguna = _cek_role(MAHASISWA)
 
-    mahasiswa_id = pengguna.get("mahasiswa_id")
+    mahasiswa_id = pengguna.get(
+        "mahasiswa_id"
+    )
 
     nim_baru = cek_nim(nim_baru)
+
     alasan = cek_teks(
         alasan,
         "Alasan",
@@ -327,7 +403,7 @@ def ajukan_perubahan_nim(
             "NIM baru sama dengan NIM saat ini."
         )
 
-    # Pastikan NIM baru belum dipakai mahasiswa lain.
+    # Pastikan NIM belum digunakan mahasiswa lain.
     if db.fetch_one(
         """
         SELECT mahasiswa_id
@@ -353,7 +429,8 @@ def ajukan_perubahan_nim(
             "NIM baru sudah digunakan sebagai username akun."
         )
 
-    # Hanya boleh ada satu pengajuan yang masih menunggu.
+    # Satu mahasiswa hanya boleh memiliki
+    # satu pengajuan yang sedang menunggu.
     pengajuan_aktif = db.fetch_one(
         """
         SELECT pengajuan_id
@@ -366,7 +443,8 @@ def ajukan_perubahan_nim(
 
     if pengajuan_aktif:
         raise ValidationError(
-            "Masih ada pengajuan perubahan NIM yang menunggu diproses admin."
+            "Masih ada pengajuan perubahan NIM "
+            "yang menunggu diproses admin."
         )
 
     pengajuan_id = db.execute(
@@ -391,10 +469,12 @@ def ajukan_perubahan_nim(
 
 
 # ============================================================
-# RIWAYAT PENGAJUAN MAHASISWA
+# RIWAYAT PENGAJUAN NIM MAHASISWA
 # ============================================================
 
 def riwayat_pengajuan_nim():
+    """Mengambil riwayat pengajuan NIM mahasiswa."""
+
     pengguna = _cek_role(MAHASISWA)
 
     return db.fetch_all(
@@ -408,19 +488,27 @@ def riwayat_pengajuan_nim():
             catatan_admin,
             tanggal_pengajuan,
             tanggal_diproses
+
         FROM pengajuan_perubahan_nim
+
         WHERE mahasiswa_id = %s
+
         ORDER BY pengajuan_id DESC
         """,
-        (pengguna.get("mahasiswa_id"),),
+        (
+            pengguna.get("mahasiswa_id"),
+        ),
     )
 
 
 # ============================================================
-# ADMIN - DAFTAR PENGAJUAN
+# ADMIN
+# DAFTAR PENGAJUAN NIM
 # ============================================================
 
 def daftar_pengajuan_nim():
+    """Mengambil seluruh pengajuan perubahan NIM."""
+
     _cek_role(ADMIN)
 
     return db.fetch_all(
@@ -459,13 +547,16 @@ def daftar_pengajuan_nim():
 
 
 # ============================================================
-# ADMIN - SETUJUI PENGAJUAN
+# ADMIN
+# SETUJUI PENGAJUAN NIM
 # ============================================================
 
 def setujui_pengajuan_nim(
     pengajuan_id,
     catatan_admin=None,
 ):
+    """Menyetujui pengajuan perubahan NIM."""
+
     pengguna = _cek_role(ADMIN)
 
     pengajuan = db.fetch_one(
@@ -501,8 +592,8 @@ def setujui_pengajuan_nim(
 
     nim_baru = pengajuan["nim_baru"]
 
-    # Cek ulang karena kondisi database bisa berubah
-    # setelah mahasiswa mengirim pengajuan.
+    # Cek ulang NIM karena data database
+    # bisa berubah setelah pengajuan dibuat.
     mahasiswa_lain = db.fetch_one(
         """
         SELECT mahasiswa_id
@@ -560,7 +651,7 @@ def setujui_pengajuan_nim(
             ),
         )
 
-        # Update NIM profil mahasiswa.
+        # Update NIM mahasiswa.
         cur.execute(
             """
             UPDATE mahasiswa
@@ -573,7 +664,7 @@ def setujui_pengajuan_nim(
             ),
         )
 
-        # Tandai pengajuan sudah disetujui.
+        # Tandai pengajuan sudah diproses.
         cur.execute(
             """
             UPDATE pengajuan_perubahan_nim
@@ -596,13 +687,16 @@ def setujui_pengajuan_nim(
 
 
 # ============================================================
-# ADMIN - TOLAK PENGAJUAN
+# ADMIN
+# TOLAK PENGAJUAN NIM
 # ============================================================
 
 def tolak_pengajuan_nim(
     pengajuan_id,
     catatan_admin,
 ):
+    """Menolak pengajuan perubahan NIM."""
+
     pengguna = _cek_role(ADMIN)
 
     catatan_admin = cek_teks(
@@ -648,48 +742,50 @@ def tolak_pengajuan_nim(
         ),
     )
 
-
-
     return True
 
-# ============================================================
-# KONFIGURASI FOTO PROFIL
-# ============================================================
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-FOLDER_FOTO_PROFIL = BASE_DIR / "uploads" / "profile"
-
-EKSTENSI_FOTO_DIIJINKAN = {
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".webp",
-}
 
 # ============================================================
 # FOTO PROFIL
 # ============================================================
 
 def _siapkan_folder_foto():
-    FOLDER_FOTO_PROFIL.mkdir(parents=True, exist_ok=True)
+    """Membuat folder foto jika belum tersedia."""
+
+    FOLDER_FOTO_PROFIL.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
 
 def _validasi_nama_file_foto(nama_file):
-    if not nama_file:
-        raise ValidationError("File foto tidak ditemukan.")
+    """Memastikan ekstensi foto diperbolehkan."""
 
-    nama = Path(str(nama_file)).name
-    ekstensi = Path(nama).suffix.lower()
+    if not nama_file:
+        raise ValidationError(
+            "File foto tidak ditemukan."
+        )
+
+    nama = Path(
+        str(nama_file)
+    ).name
+
+    ekstensi = Path(
+        nama
+    ).suffix.lower()
 
     if ekstensi not in EKSTENSI_FOTO_DIIJINKAN:
         raise ValidationError(
-            "Format foto tidak didukung. Gunakan JPG, JPEG, PNG, atau WEBP."
+            "Format foto tidak didukung. "
+            "Gunakan JPG, JPEG, PNG, atau WEBP."
         )
 
     return nama
 
 
 def ambil_foto_profil():
+    """Mengambil path foto profil pengguna saat ini."""
+
     pengguna = _pengguna_login()
 
     data = db.fetch_one(
@@ -698,52 +794,79 @@ def ambil_foto_profil():
         FROM users
         WHERE user_id = %s
         """,
-        (pengguna.get("user_id"),),
+        (
+            pengguna.get("user_id"),
+        ),
     )
 
     if data is None:
-        raise ValidationError("Akun pengguna tidak ditemukan.")
+        raise ValidationError(
+            "Akun pengguna tidak ditemukan."
+        )
 
     return data["foto_profil"]
 
 
 def simpan_foto_profil(path_file):
+    """Menyimpan foto profil ke folder aplikasi."""
+
     pengguna = _pengguna_login()
 
     path_asal = Path(path_file)
 
     if not path_asal.exists() or not path_asal.is_file():
-        raise ValidationError("File foto tidak ditemukan.")
+        raise ValidationError(
+            "File foto tidak ditemukan."
+        )
 
-    nama_asli = _validasi_nama_file_foto(path_asal.name)
+    _validasi_nama_file_foto(
+        path_asal.name
+    )
 
     _siapkan_folder_foto()
 
     user_id = pengguna.get("user_id")
 
-    # Nama file dibuat berdasarkan user_id supaya tidak bentrok.
-    nama_file_baru = f"user_{user_id}{path_asal.suffix.lower()}"
+    nama_file_baru = (
+        f"user_{user_id}"
+        f"{path_asal.suffix.lower()}"
+    )
 
-    path_tujuan = FOLDER_FOTO_PROFIL / nama_file_baru
+    path_tujuan = (
+        FOLDER_FOTO_PROFIL /
+        nama_file_baru
+    )
 
-    # Hapus foto lama jika ekstensinya berbeda.
+    # Hapus file lama dengan ekstensi berbeda.
     for ekstensi in EKSTENSI_FOTO_DIIJINKAN:
-        foto_lama = FOLDER_FOTO_PROFIL / f"user_{user_id}{ekstensi}"
-        if foto_lama.exists() and foto_lama != path_tujuan:
+
+        foto_lama = (
+            FOLDER_FOTO_PROFIL /
+            f"user_{user_id}{ekstensi}"
+        )
+
+        if (
+            foto_lama.exists()
+            and foto_lama != path_tujuan
+        ):
             try:
                 foto_lama.unlink()
             except OSError:
                 pass
 
     try:
-        path_tujuan.write_bytes(path_asal.read_bytes())
+        path_tujuan.write_bytes(
+            path_asal.read_bytes()
+        )
     except OSError as exc:
         raise ValidationError(
             "Foto gagal disimpan ke folder aplikasi."
         ) from exc
 
     path_db = str(
-        Path("uploads") / "profile" / nama_file_baru
+        Path("uploads")
+        / "profile"
+        / nama_file_baru
     ).replace("\\", "/")
 
     db.execute(
@@ -752,15 +875,23 @@ def simpan_foto_profil(path_file):
         SET foto_profil = %s
         WHERE user_id = %s
         """,
-        (path_db, user_id),
+        (
+            path_db,
+            user_id,
+        ),
     )
 
     return path_db
 
 
 def hapus_foto_profil():
+    """Menghapus foto profil pengguna saat ini."""
+
     pengguna = _pengguna_login()
-    user_id = pengguna.get("user_id")
+
+    user_id = pengguna.get(
+        "user_id"
+    )
 
     data = db.fetch_one(
         """
@@ -772,14 +903,22 @@ def hapus_foto_profil():
     )
 
     if data is None:
-        raise ValidationError("Akun pengguna tidak ditemukan.")
+        raise ValidationError(
+            "Akun pengguna tidak ditemukan."
+        )
 
     foto_profil = data["foto_profil"]
 
     if foto_profil:
-        path_foto = BASE_DIR / foto_profil
 
-        # Pastikan file benar-benar berada di folder profile.
+        path_foto = (
+            BASE_DIR /
+            foto_profil
+        )
+
+        # Keamanan:
+        # hanya file di uploads/profile
+        # yang boleh dihapus.
         try:
             path_foto.resolve().relative_to(
                 FOLDER_FOTO_PROFIL.resolve()
@@ -787,7 +926,11 @@ def hapus_foto_profil():
         except ValueError:
             path_foto = None
 
-        if path_foto and path_foto.exists() and path_foto.is_file():
+        if (
+            path_foto
+            and path_foto.exists()
+            and path_foto.is_file()
+        ):
             try:
                 path_foto.unlink()
             except OSError:
