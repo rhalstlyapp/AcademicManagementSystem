@@ -17,13 +17,13 @@ Prinsip:
 # BRAND
 # ============================================================
 
-PRIMARY_COLOR = "#36592D"
-PRIMARY_DARK = "#223A1C"
-PRIMARY_HOVER = "#2B4824"
+PRIMARY_COLOR = "#315B3A"
+PRIMARY_DARK = "#1D3827"
+PRIMARY_HOVER = "#274A30"
 
-PRIMARY_LIGHT = "#D7E6D2"
+PRIMARY_LIGHT = "#E1EEE3"
 
-PRIMARY_ACCENT = "#4A773E"
+PRIMARY_ACCENT = "#477A50"
 PRIMARY_ACCENT_SOFT = "#36592D"
 
 PRIMARY_GRADIENT_TOP = "#36592D"
@@ -34,26 +34,26 @@ PRIMARY_GRADIENT_BOT = "#192B14"
 # SURFACE
 # ============================================================
 
-BG_COLOR = "#F4F6F3"
+BG_COLOR = "#F3F6F2"
 
 CARD_BG = "#FFFFFF"
 
 SURFACE_ELEVATED = "#FFFFFF"
 
-SURFACE_MUTED = "#E6ECE4"
+SURFACE_MUTED = "#E9F0E8"
 
-BORDER_COLOR = "#CBD5C8"
+BORDER_COLOR = "#D5DED3"
 
 
 # ============================================================
 # INPUT
 # ============================================================
 
-INPUT_BORDER = "#BFCBB9"
+INPUT_BORDER = "#C7D3C5"
 
-INPUT_BORDER_FOCUS = "#36592D"
+INPUT_BORDER_FOCUS = "#315B3A"
 
-FOCUS_RING = "#4A773E"
+FOCUS_RING = "#477A50"
 
 
 # ============================================================
@@ -62,16 +62,16 @@ FOCUS_RING = "#4A773E"
 
 TAB_ACTIVE_BG = "#36592D"
 
-TAB_IDLE_BG = "#E2E9DF"
+TAB_IDLE_BG = "#E8EFE6"
 
 
 # ============================================================
 # TEXT
 # ============================================================
 
-TEXT_DARK = "#182216"
+TEXT_DARK = "#1B2B20"
 
-TEXT_MUTED = "#556452"
+TEXT_MUTED = "#657466"
 
 
 # ============================================================
@@ -106,13 +106,13 @@ ROLE_MHS_BG = "#4A773E"
 # SIDEBAR
 # ============================================================
 
-SIDEBAR_BG = "#1B2E16"
+SIDEBAR_BG = "#1B3023"
 
-SIDEBAR_ACTIVE = "#4A773E"
+SIDEBAR_ACTIVE = "#477A50"
 
-SIDEBAR_HOVER = "#274020"
+SIDEBAR_HOVER = "#294735"
 
-SIDEBAR_TEXT = "#DCE5D9"
+SIDEBAR_TEXT = "#E2EBE3"
 
 
 # ============================================================
