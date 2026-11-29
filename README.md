@@ -62,7 +62,7 @@ Database menggunakan **MySQL** dengan desain relasional serta penerapan berbagai
 
 - **Primary Key** & **Foreign Key**
 - **Unique Constraint** & **Check Constraint**
-- **Trigger** & **View**
+- **View**
 - **Generated Column**
 
 ### Tabel Utama
@@ -76,7 +76,6 @@ Database menggunakan **MySQL** dengan desain relasional serta penerapan berbagai
 | `semester_akademik` | Menyimpan data semester akademik |
 | `skala_nilai` | Menyimpan acuan skala dan bobot nilai |
 | `nilai_mahasiswa` | Menyimpan nilai final mahasiswa untuk perhitungan akademik |
-| `nilai_akhir` | Menyimpan nilai final yang terkait dengan detail KRS |
 
 ---
 
@@ -149,7 +148,7 @@ AcademicManagementSystem/
 | :--- | :--- |
 | `frontend/` | Antarmuka pengguna / GUI aplikasi menggunakan Tkinter/ttk |
 | `backend/` | Logika bisnis dan operasi query ke database |
-| `database/` | Koneksi database, skema tabel, seed data, trigger, view, dan script pembuatan akun admin |
+| `database/` | Koneksi database, skema tabel, seed data, view dan script pembuatan akun admin |
 | `utils/` | Modul pendukung seperti validasi input, keamanan, manajemen session, dan permission |
 | `assets/` | Aset visual atau resource pendukung tampilan aplikasi |
 | `docs/` | Dokumentasi project, termasuk diagram ERD |
