@@ -22,30 +22,49 @@ def tampilkan_transkrip(parent, user):
     ).pack(anchor="w", pady=(0, 12))
 
     pilihan = None
-    mahasiswa_id = user.get("mahasiswa_id")
+    selected_nim = user.get("nim")
+
     if user["role"] in ("admin", "dosen"):
         try:
             rows = mahasiswa.daftar()
         except (AppError, mysql.connector.Error) as err:
             messagebox.showerror("Data mahasiswa", str(err), parent=parent)
             return
+
         if not rows:
-            tk.Label(parent, text="Belum ada data mahasiswa.", bg=BG_COLOR).pack(anchor="w")
+            tk.Label(
+                parent,
+                text="Belum ada data mahasiswa.",
+                bg=BG_COLOR,
+            ).pack(anchor="w")
             return
+
         pilihan = ttk.Combobox(
             parent,
             state="readonly",
             width=58,
-            values=[f"{row['nim']} - {row['nama_lengkap']}" for row in rows],
+            values=[
+                f"{row['nim']} - {row['nama_lengkap']}"
+                for row in rows
+            ],
         )
         pilihan.pack(anchor="w", pady=(0, 12))
         pilihan.current(0)
-        ids = [row["mahasiswa_id"] for row in rows]
+
+        # Backend ipk.ringkasan() menggunakan NIM, bukan mahasiswa_id.
+        nims = [row["nim"] for row in rows]
 
     ringkasan = tk.Frame(parent, bg=BG_COLOR)
     ringkasan.pack(fill="x", pady=(0, 14))
+
     columns = ("semester", "sks", "lulus", "ips")
-    tabel_ips = ttk.Treeview(ringkasan, columns=columns, show="headings", height=5)
+    tabel_ips = ttk.Treeview(
+        ringkasan,
+        columns=columns,
+        show="headings",
+        height=5,
+    )
+
     for col, label, width in (
         ("semester", "Semester", 150),
         ("sks", "SKS Diambil", 110),
@@ -54,6 +73,7 @@ def tampilkan_transkrip(parent, user):
     ):
         tabel_ips.heading(col, text=label)
         tabel_ips.column(col, width=width, anchor="center")
+
     tabel_ips.pack(side="left", fill="x", expand=True)
 
     nilai_ipk = tk.Label(
@@ -73,8 +93,24 @@ def tampilkan_transkrip(parent, user):
         bg=BG_COLOR,
         fg=TEXT_DARK,
     ).pack(anchor="w", pady=(0, 8))
-    cols = ("semester", "kode", "mata_kuliah", "sks", "angka", "huruf", "status")
-    tabel_nilai = ttk.Treeview(parent, columns=cols, show="headings", height=13)
+
+    cols = (
+        "semester",
+        "kode",
+        "mata_kuliah",
+        "sks",
+        "angka",
+        "huruf",
+        "status",
+    )
+
+    tabel_nilai = ttk.Treeview(
+        parent,
+        columns=cols,
+        show="headings",
+        height=13,
+    )
+
     headings = {
         "semester": ("Semester", 100),
         "kode": ("Kode", 95),
@@ -84,40 +120,59 @@ def tampilkan_transkrip(parent, user):
         "huruf": ("Huruf", 65),
         "status": ("Status", 120),
     }
+
     for col in cols:
         title, width = headings[col]
         tabel_nilai.heading(col, text=title)
         tabel_nilai.column(col, width=width, anchor="w")
+
     tabel_nilai.pack(fill="both", expand=True)
 
     def muat(event=None):
-        selected_id = mahasiswa_id
+        nim = selected_nim
+
         if pilihan is not None:
-            selected_id = ids[pilihan.current()]
+            index = pilihan.current()
+            if index < 0:
+                return
+            nim = nims[index]
+
         for table in (tabel_ips, tabel_nilai):
             for item in table.get_children():
                 table.delete(item)
+
         try:
-            data = ipk.ringkasan(selected_id)
+            data = ipk.ringkasan(nim)
         except AppError as err:
             messagebox.showerror("Transkrip", str(err), parent=parent)
             return
         except mysql.connector.Error as err:
             messagebox.showerror(
                 "Database",
-                f"Gagal memuat transkrip. Pastikan database/triggers_views.sql sudah dijalankan.\n\n{err}",
+                "Gagal memuat transkrip. "
+                "Pastikan database/triggers_views.sql sudah dijalankan.\n\n"
+                f"{err}",
                 parent=parent,
             )
             return
 
         stat = data["ipk"]
-        nilai_ipk.config(text=f"IPK\n{stat['ipk'] if stat else '-'}")
+        nilai_ipk.config(
+            text=f"IPK\n{stat['ipk'] if stat else '-'}"
+        )
+
         for item in data["ips"]:
             tabel_ips.insert(
                 "",
                 "end",
-                values=(item["kode_semester"], item["sks_diambil"], item["sks_lulus"], item["ips"]),
+                values=(
+                    item["kode_semester"],
+                    item["sks_diambil"],
+                    item["sks_lulus"],
+                    item["ips"],
+                ),
             )
+
         for item in data["transkrip"]:
             tabel_nilai.insert(
                 "",
@@ -133,7 +188,13 @@ def tampilkan_transkrip(parent, user):
                 ),
             )
 
-    ttk.Button(parent, text="Muat Transkrip", command=muat).pack(anchor="w", pady=(8, 0))
+    ttk.Button(
+        parent,
+        text="Muat Transkrip",
+        command=muat,
+    ).pack(anchor="w", pady=(8, 0))
+
     if pilihan is not None:
         pilihan.bind("<<ComboboxSelected>>", muat)
+
     muat()
