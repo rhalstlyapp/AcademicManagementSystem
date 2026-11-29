@@ -34,15 +34,15 @@ try:
     p = nilai.pratinjau(60, 50, 45)
     cek("pratinjau nilai 60/50/45 = 51.00 (D)", float(p["nilai_akhir"]) == 51.0 and p["huruf_mutu"] == "D")
 
-    r = ipk.ipk("2501001")
+    r = ipk.ipk("251001001")
     if r is None:
-        print("[LEWAT] data contoh Budi (2501001) tidak ditemukan; seed.sql mungkin belum diimpor.")
+        print("[LEWAT] data contoh Budi (251001001) tidak ditemukan; seed.sql mungkin belum diimpor.")
     else:
         cek(f"IPK Budi = 3.36 (hasil: {r['ipk']})", hampir(r["ipk"], 3.36))
-        ips = ipk.ips_per_semester("2501001")
+        ips = ipk.ips_per_semester("251001001")
         cek(f"IPS Budi = 2.83 dan 3.06 (hasil: {[str(x['ips']) for x in ips]})",
             len(ips) == 2 and hampir(ips[0]["ips"], 2.83) and hampir(ips[1]["ips"], 3.06))
-        t = ipk.transkrip("2501001")
+        t = ipk.transkrip("251001001")
         if_101 = [x for x in t if x["kode_mk"] == "IF101"]
         cek("transkrip Budi: 5 mata kuliah, IF101 memakai nilai terbaik (B)",
             len(t) == 5 and if_101 and if_101[0]["huruf_mutu"] == "B")
@@ -54,11 +54,11 @@ try:
 
     # --- sebagai mahasiswa (login Nama + NIM) ---
     if r is not None:
-        auth.login_mahasiswa("Budi Santoso", "2501001")
+        auth.login_mahasiswa("Budi Santoso", "251001001")
         cek("login mahasiswa dengan Nama + NIM", True)
         cek("mahasiswa melihat IPK sendiri", hampir(ipk.ipk()["ipk"], 3.36))
         try:
-            ipk.ipk("2501002")
+            ipk.ipk("251001002")
             cek("mahasiswa tidak boleh melihat IPK orang lain", False)
         except AksesDitolak:
             cek("mahasiswa tidak boleh melihat IPK orang lain", True)
