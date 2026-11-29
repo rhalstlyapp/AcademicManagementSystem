@@ -27,35 +27,30 @@ def _turunkan(kode):
 @require_role(ADMIN)
 def daftar():
     return db.fetch_all(
-        "SELECT semester_id, kode_semester, tahun_akademik, jenis, tgl_mulai, "
-        "tgl_selesai, tgl_mulai_krs, tgl_selesai_krs, is_aktif "
+        "SELECT semester_id, kode_semester, tahun_akademik, jenis, "
+        "tgl_mulai, tgl_selesai, is_aktif "
         "FROM semester_akademik ORDER BY kode_semester DESC"
     )
 
 
 @require_role(ADMIN)
-def tambah(kode_semester, tgl_mulai, tgl_selesai, tgl_mulai_krs, tgl_selesai_krs, is_aktif=False):
+def tambah(kode_semester, tgl_mulai, tgl_selesai, is_aktif=False):
     kode = cek_kode_semester(kode_semester)
     if db.fetch_one("SELECT semester_id FROM semester_akademik WHERE kode_semester = %s", (kode,)):
         raise ValidationError("Kode semester sudah ada.")
     mulai = _tanggal(tgl_mulai, "Tanggal mulai")
     selesai = _tanggal(tgl_selesai, "Tanggal selesai")
-    mulai_krs = _tanggal(tgl_mulai_krs, "Tanggal mulai KRS")
-    selesai_krs = _tanggal(tgl_selesai_krs, "Tanggal selesai KRS")
     if selesai <= mulai:
         raise ValidationError("Tanggal selesai harus setelah tanggal mulai.")
-    if selesai_krs < mulai_krs:
-        raise ValidationError("Tanggal selesai KRS tidak boleh sebelum tanggal mulai KRS.")
     tahun_akademik, jenis = _turunkan(kode)
     with db.db_cursor(commit=True) as cur:
         if is_aktif:
             cur.execute("UPDATE semester_akademik SET is_aktif = FALSE WHERE is_aktif = TRUE")
         cur.execute(
             "INSERT INTO semester_akademik "
-            "(kode_semester, tahun_akademik, jenis, tgl_mulai, tgl_selesai, "
-            "tgl_mulai_krs, tgl_selesai_krs, is_aktif) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-            (kode, tahun_akademik, jenis, mulai, selesai, mulai_krs, selesai_krs, bool(is_aktif)),
+            "(kode_semester, tahun_akademik, jenis, tgl_mulai, tgl_selesai, is_aktif) "
+            "VALUES (%s, %s, %s, %s, %s, %s)",
+            (kode, tahun_akademik, jenis, mulai, selesai, bool(is_aktif)),
         )
         return cur.lastrowid
 
@@ -82,11 +77,10 @@ def hapus(semester_id):
     if row["is_aktif"]:
         raise ValidationError("Semester aktif tidak dapat dihapus.")
     references = db.fetch_one(
-        "SELECT (SELECT COUNT(*) FROM krs WHERE semester_id = %s) + "
-        "(SELECT COUNT(*) FROM kelas WHERE semester_id = %s) + "
+        "SELECT (SELECT COUNT(*) FROM kelas WHERE semester_id = %s) + "
         "(SELECT COUNT(*) FROM ip_semester WHERE semester_id = %s) AS jumlah",
-        (semester_id, semester_id, semester_id),
+        (semester_id, semester_id),
     )
     if references["jumlah"]:
-        raise ValidationError("Semester sudah dipakai KRS, kelas, atau perhitungan IP.")
+        raise ValidationError("Semester sudah dipakai kelas atau perhitungan IP.")
     db.execute("DELETE FROM semester_akademik WHERE semester_id = %s", (semester_id,))
