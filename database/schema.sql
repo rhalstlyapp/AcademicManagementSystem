@@ -433,8 +433,6 @@ CREATE TABLE semester_akademik (
     tgl_mulai         DATE NOT NULL,
     tgl_selesai       DATE NOT NULL,
 
-    tgl_mulai_krs     DATE NOT NULL,
-    tgl_selesai_krs   DATE NOT NULL,
 
     is_aktif          BOOLEAN NOT NULL DEFAULT FALSE,
 
@@ -452,8 +450,6 @@ CREATE TABLE semester_akademik (
     CONSTRAINT chk_semester_tanggal
         CHECK (tgl_selesai > tgl_mulai),
 
-    CONSTRAINT chk_semester_krs
-        CHECK (tgl_selesai_krs >= tgl_mulai_krs)
 ) ENGINE=InnoDB;
 
 
@@ -547,180 +543,9 @@ CREATE TABLE kelas_dosen (
 ) ENGINE=InnoDB;
 
 
--- =====================================================================
--- 14. KRS
---
--- Mahasiswa memilih kelas pada suatu semester.
--- =====================================================================
-
-CREATE TABLE krs (
-    krs_id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
-
-    mahasiswa_id    INT UNSIGNED NOT NULL,
-    semester_id     INT UNSIGNED NOT NULL,
-
-    status          ENUM(
-        'Draft',
-        'Diajukan',
-        'Disetujui',
-        'Ditolak'
-    ) NOT NULL DEFAULT 'Draft',
-
-    tanggal_pengajuan   DATETIME NULL,
-    tanggal_persetujuan DATETIME NULL,
-
-    PRIMARY KEY (krs_id),
-
-    UNIQUE KEY uq_krs_mahasiswa_semester
-        (mahasiswa_id, semester_id),
-
-    KEY idx_krs_semester (semester_id),
-    KEY idx_krs_status (status),
-
-    CONSTRAINT fk_krs_mahasiswa
-        FOREIGN KEY (mahasiswa_id)
-        REFERENCES mahasiswa (mahasiswa_id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
-
-    CONSTRAINT fk_krs_semester
-        FOREIGN KEY (semester_id)
-        REFERENCES semester_akademik (semester_id)
-        ON UPDATE CASCADE
-        ON DELETE RESTRICT
-) ENGINE=InnoDB;
-
 
 -- =====================================================================
--- 15. KRS DETAIL
---
--- Satu baris = satu mata kuliah/kelas yang diambil mahasiswa.
--- =====================================================================
-
-CREATE TABLE krs_detail (
-    krs_detail_id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
-
-    krs_id          INT UNSIGNED NOT NULL,
-    kelas_id        INT UNSIGNED NOT NULL,
-
-    PRIMARY KEY (krs_detail_id),
-
-    UNIQUE KEY uq_krs_detail_kelas
-        (krs_id, kelas_id),
-
-    KEY idx_krs_detail_kelas (kelas_id),
-
-    CONSTRAINT fk_krs_detail_krs
-        FOREIGN KEY (krs_id)
-        REFERENCES krs (krs_id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
-
-    CONSTRAINT fk_krs_detail_kelas
-        FOREIGN KEY (kelas_id)
-        REFERENCES kelas (kelas_id)
-        ON UPDATE CASCADE
-        ON DELETE RESTRICT
-) ENGINE=InnoDB;
-
-
--- =====================================================================
--- 16. SKALA NILAI
---
--- Rentang:
---
--- A   = 85 - 100
--- AB  = 80 - 84.99
--- B   = 70 - 79.99
--- BC  = 65 - 69.99
--- C   = 55 - 64.99
--- D   = 40 - 54.99
--- E   = 0  - 39.99
--- =====================================================================
-
-CREATE TABLE skala_nilai (
-    skala_id     SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
-
-    huruf_mutu   CHAR(2) NOT NULL,
-    bobot_mutu   DECIMAL(3,2) NOT NULL,
-
-    nilai_min    DECIMAL(5,2) NOT NULL,
-    nilai_max    DECIMAL(5,2) NOT NULL,
-
-    is_lulus     BOOLEAN NOT NULL,
-
-    PRIMARY KEY (skala_id),
-
-    UNIQUE KEY uq_skala_huruf (huruf_mutu),
-
-    CONSTRAINT chk_skala_bobot
-        CHECK (bobot_mutu BETWEEN 0 AND 4),
-
-    CONSTRAINT chk_skala_rentang
-        CHECK (
-            nilai_min >= 0
-            AND nilai_min <= nilai_max
-            AND nilai_max <= 100
-        )
-) ENGINE=InnoDB;
-
-
--- =====================================================================
--- 17. NILAI_AKHIR
---
--- Nilai final yang berasal dari KRS.
---
--- Nilai diinput oleh dosen.
--- =====================================================================
-
-CREATE TABLE nilai_akhir (
-    nilai_akhir_id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
-
-    krs_detail_id    INT UNSIGNED NOT NULL,
-
-    nilai_angka      DECIMAL(5,2) NOT NULL,
-
-    skala_id         SMALLINT UNSIGNED NOT NULL,
-
-    is_final         BOOLEAN NOT NULL DEFAULT FALSE,
-
-    diinput_oleh     INT UNSIGNED NULL,
-
-    finalized_at     DATETIME NULL,
-
-    PRIMARY KEY (nilai_akhir_id),
-
-    UNIQUE KEY uq_nilai_akhir_krs_detail
-        (krs_detail_id),
-
-    KEY idx_nilai_akhir_skala (skala_id),
-    KEY idx_nilai_akhir_dosen (diinput_oleh),
-
-    CONSTRAINT fk_nilai_akhir_krs_detail
-        FOREIGN KEY (krs_detail_id)
-        REFERENCES krs_detail (krs_detail_id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
-
-    CONSTRAINT fk_nilai_akhir_skala
-        FOREIGN KEY (skala_id)
-        REFERENCES skala_nilai (skala_id)
-        ON UPDATE CASCADE
-        ON DELETE RESTRICT,
-
-    CONSTRAINT fk_nilai_akhir_dosen
-        FOREIGN KEY (diinput_oleh)
-        REFERENCES dosen (dosen_id)
-        ON UPDATE CASCADE
-        ON DELETE SET NULL,
-
-    CONSTRAINT chk_nilai_akhir_rentang
-        CHECK (nilai_angka BETWEEN 0 AND 100)
-) ENGINE=InnoDB;
-
-
--- =====================================================================
--- 18. NILAI MAHASISWA
+-- 16. NILAI MAHASISWA
 --
 -- Tabel ini dipakai langsung oleh backend/nilai.py.
 --
@@ -796,7 +621,7 @@ CREATE TABLE nilai_mahasiswa (
 
 
 -- =====================================================================
--- 19. IP SEMESTER
+-- 17. IP SEMESTER
 --
 -- Menyimpan hasil perhitungan IPS jika nanti digunakan oleh backend.
 -- =====================================================================
@@ -839,7 +664,7 @@ CREATE TABLE ip_semester (
 
 
 -- =====================================================================
--- 20. TUGAS MAHASISWA
+-- 18. TUGAS MAHASISWA
 --
 -- Menyimpan daftar tugas pribadi mahasiswa.
 --
