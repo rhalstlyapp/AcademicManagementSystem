@@ -203,6 +203,10 @@ def _pilih_foto(parent, refresh):
             parent=parent,
         )
 
+        parent.winfo_toplevel().event_generate(
+            "<<FotoProfilDiubah>>",
+            when="tail",
+        )
         refresh()
 
     except AppError as exc:
@@ -244,6 +248,10 @@ def _hapus_foto(parent, refresh):
             parent=parent,
         )
 
+        parent.winfo_toplevel().event_generate(
+            "<<FotoProfilDiubah>>",
+            when="tail",
+        )
         refresh()
 
     except AppError as exc:
