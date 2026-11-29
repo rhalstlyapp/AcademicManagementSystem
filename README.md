@@ -1,8 +1,8 @@
 # Academic Management System (SIAKAD)
 
-**Academic Management System (SIAKAD)** adalah aplikasi desktop berbasis **Python** dan **MySQL** dengan antarmuka grafis berbasis **Tkinter/ttk** yang digunakan untuk mengelola data akademik mahasiswa, nilai, serta informasi **IPS** dan **IPK**.
+**Academic Management System (SIAKAD)** adalah aplikasi desktop berbasis **Python** dan **MySQL** dengan antarmuka grafis menggunakan **Tkinter/ttk** untuk mengelola data akademik, mahasiswa, dosen, perkuliahan, nilai, IPS/IPK, transkrip, dan agenda tugas mahasiswa.
 
-Project ini dikembangkan sebagai bagian dari tugas **UAS mata kuliah Basis Data**.
+Project ini dikembangkan untuk keperluan pembelajaran dan tugas akademik.
 
 ---
 
@@ -12,9 +12,11 @@ Academic Management System dirancang untuk membantu pengelolaan data akademik se
 
 Sistem memiliki **tiga role utama**:
 
-- **Admin** — mengelola data master akademik, akun mahasiswa, dosen, kelas, serta data nilai.
-- **Dosen** — melihat data mahasiswa dalam program studinya dan menginput nilai.
-- **Mahasiswa** — melihat profil akademik, nilai mata kuliah, IPS, IPK, transkrip, serta agenda tugas secara mandiri.
+- **Admin** — mengelola data master akademik, mahasiswa, dosen, kelas, semester, serta data nilai.
+- **Dosen** — mengakses data mahasiswa sesuai program studinya dan menginput nilai.
+- **Mahasiswa** — melihat profil, nilai, IPS, IPK, transkrip, serta agenda tugas sendiri.
+
+> **Catatan:** Fitur **KRS (Kartu Rencana Studi)** sudah dihapus dari project. Database tidak lagi menggunakan tabel `krs` atau `krs_detail`.
 
 ---
 
@@ -29,12 +31,12 @@ Sistem memiliki **tiga role utama**:
 
 ### Fitur Admin
 
-- Mengelola data **Mahasiswa**.
-- Mengelola data **Program Studi**.
-- Mengelola data **Mata Kuliah**.
-- Mengelola data **Semester Akademik**.
+- Mengelola data **Jurusan** dan **Program Studi**.
+- Mengelola **Kurikulum** dan **Mata Kuliah**.
+- Mengelola **Semester Akademik**.
+- Mengelola **Kelas** dan dosen pengajar.
+- Mengelola **Mahasiswa** dan **Dosen**.
 - Mengelola **Data Nilai** mahasiswa.
-- Mengelola **Akun Mahasiswa**.
 
 ### Fitur Mahasiswa
 
@@ -46,13 +48,9 @@ Sistem memiliki **tiga role utama**:
 
 ### Pengelolaan Nilai
 
-Sistem mendukung pencatatan komponen penilaian, perhitungan nilai akhir, konversi nilai angka ke huruf, serta kalkulasi IPS dan IPK.
+Nilai akademik disimpan pada tabel `nilai_mahasiswa` dan terhubung langsung dengan mahasiswa, mata kuliah, serta semester akademik. Sistem menyediakan nilai akhir/skala nilai serta perhitungan IPS, IPK, dan transkrip.
 
-| Komponen Penilaian | Bobot |
-| :--- | :---: |
-| Tugas | **30%** |
-| UTS | **30%** |
-| UAS | **40%** |
+**Tidak ada lagi alur nilai melalui KRS.**
 
 ---
 
@@ -63,19 +61,28 @@ Database menggunakan **MySQL** dengan desain relasional serta penerapan berbagai
 - **Primary Key** & **Foreign Key**
 - **Unique Constraint** & **Check Constraint**
 - **View**
-- **Generated Column**
 
 ### Tabel Utama
 
 | Tabel | Fungsi |
 | :--- | :--- |
-| `program_studi` | Menyimpan data program studi |
+| `roles` | Menyimpan role pengguna |
+| `users` | Menyimpan akun pengguna |
+| `admin` | Menyimpan profil admin |
+| `jurusan` | Menyimpan data jurusan |
+| `program_studi` | Menyimpan program studi |
+| `dosen` | Menyimpan data dosen |
 | `mahasiswa` | Menyimpan data mahasiswa |
-| `users` | Menyimpan akun pengguna dan role |
+| `kurikulum` | Menyimpan kurikulum per program studi |
 | `mata_kuliah` | Menyimpan data mata kuliah |
-| `semester_akademik` | Menyimpan data semester akademik |
-| `skala_nilai` | Menyimpan acuan skala dan bobot nilai |
-| `nilai_mahasiswa` | Menyimpan nilai final mahasiswa untuk perhitungan akademik |
+| `prasyarat_mk` | Menyimpan relasi prasyarat mata kuliah |
+| `semester_akademik` | Menyimpan periode semester akademik |
+| `kelas` | Menyimpan kelas mata kuliah |
+| `kelas_dosen` | Menghubungkan kelas dengan dosen pengajar |
+| `nilai_mahasiswa` | Menyimpan nilai mahasiswa |
+| `ip_semester` | Menyimpan hasil perhitungan IPS |
+| `tugas_mahasiswa` | Menyimpan agenda tugas pribadi mahasiswa |
+| `pengajuan_perubahan_nim` | Menyimpan pengajuan perubahan NIM |
 
 ---
 
@@ -97,6 +104,7 @@ AcademicManagementSystem/
 │   ├── prodi.py
 │   ├── mahasiswa.py
 │   ├── mata_kuliah.py
+│   ├── profile.py
 │   ├── semester.py
 │   ├── nilai.py
 │   ├── skala_nilai.py
@@ -122,6 +130,7 @@ AcademicManagementSystem/
 │   ├── main_window.py
 │   ├── login_page.py
 │   ├── mahasiswa_page.py
+│   ├── profile_page.py
 │   ├── akademik_master_page.py
 │   ├── nilai_page.py
 │   ├── tugas_page.py
@@ -157,12 +166,13 @@ AcademicManagementSystem/
 
 ## Teknologi yang Digunakan
 
-- **Python 3.10+**
+- **Python**
 - **Tkinter / ttk**
-- **MySQL 8.0.16+**
+- **MySQL 8.0+**
 - **mysql-connector-python**
 - **bcrypt**
 - **python-dotenv**
+- **Pillow**
 
 Daftar lengkap dependency tersedia pada berkas `requirements.txt`.
 
@@ -203,7 +213,7 @@ Pastikan layanan MySQL sudah berjalan, lalu jalankan file SQL di folder `databas
 
 1. `schema.sql` — membuat struktur tabel dan constraint dari awal.
 2. `seed.sql` — mengisi data awal.
-3. `triggers_views.sql` — membuat trigger dan view.
+3. `triggers_views.sql` — menyiapkan view dan logika database yang diperlukan aplikasi.
 
 ### 4. Konfigurasi Environment
 
@@ -368,6 +378,8 @@ refactor: merapikan backend
 
 ## Status & Lisensi
 
-**Status:** Sedang dalam tahap pengembangan aktif. Fitur maupun struktur berkas dapat menyesuaikan seiring integrasi tim.
+**Status:** Tahap finalisasi project. Dokumentasi diarahkan agar tetap sinkron dengan frontend, backend, dan database yang digunakan saat ini.
 
-**Lisensi:** Dibuat untuk keperluan pembelajaran dan tugas akademik.
+**KRS:** Sudah dihapus dari frontend, backend, dan schema database.
+
+**Lisensi:** Untuk keperluan pembelajaran dan tugas akademik.
