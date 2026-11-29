@@ -19,8 +19,6 @@ def daftar(semester_id=None, keyword=None):
     sql = (
         "SELECT kl.kelas_id, kl.nama_kelas, kl.kuota, mk.mk_id, mk.kode_mk, mk.nama_mk, "
         "mk.sks, sa.semester_id, sa.kode_semester, p.nama_prodi, "
-        "(SELECT COUNT(*) FROM krs_detail kdd JOIN krs kr ON kr.krs_id = kdd.krs_id "
-        "WHERE kdd.kelas_id = kl.kelas_id AND kr.status IN ('Diajukan','Disetujui')) AS jumlah_terdaftar, "
         "(SELECT GROUP_CONCAT(d.nama_lengkap ORDER BY d.nama_lengkap SEPARATOR ', ') "
         "FROM kelas_dosen kdx JOIN dosen d ON d.dosen_id = kdx.dosen_id "
         "WHERE kdx.kelas_id = kl.kelas_id) AS dosen_pengajar "
@@ -121,14 +119,5 @@ def hapus(kelas_id):
         (kelas_id,),
     ) is None:
         raise ValidationError("Kelas tidak ditemukan.")
-
-    dipakai = db.fetch_one(
-        "SELECT COUNT(*) AS jumlah FROM krs_detail WHERE kelas_id = %s",
-        (kelas_id,),
-    )
-    if dipakai["jumlah"]:
-        raise ValidationError(
-            "Kelas sudah tercantum di KRS dan tidak dapat dihapus."
-        )
 
     db.execute("DELETE FROM kelas WHERE kelas_id = %s", (kelas_id,))
