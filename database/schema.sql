@@ -621,7 +621,73 @@ CREATE TABLE nilai_mahasiswa (
 
 
 -- =====================================================================
--- 17. IP SEMESTER
+-- 17. KOMPONEN PENILAIAN
+--
+-- Setiap mata kuliah mempunyai rincian komponen penilaian.
+-- Bobot seluruh komponen untuk satu mata kuliah harus berjumlah 100%.
+-- Nilai akhir tetap disimpan pada nilai_mahasiswa agar transkrip,
+-- IPS, dan IPK menggunakan satu nilai akhir yang konsisten.
+-- =====================================================================
+
+CREATE TABLE komponen_penilaian (
+    komponen_id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    mk_id         INT UNSIGNED NOT NULL,
+    nama_komponen VARCHAR(80) NOT NULL,
+    bobot         DECIMAL(5,2) NOT NULL,
+    urutan        TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    is_aktif      BOOLEAN NOT NULL DEFAULT TRUE,
+
+    PRIMARY KEY (komponen_id),
+
+    UNIQUE KEY uq_komponen_mk_nama (mk_id, nama_komponen),
+    KEY idx_komponen_mk (mk_id),
+
+    CONSTRAINT fk_komponen_mk
+        FOREIGN KEY (mk_id)
+        REFERENCES mata_kuliah (mk_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_komponen_bobot
+        CHECK (bobot > 0 AND bobot <= 100)
+) ENGINE=InnoDB;
+
+
+-- =====================================================================
+-- 18. NILAI KOMPONEN
+-- =====================================================================
+
+CREATE TABLE nilai_komponen (
+    nilai_komponen_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    nilai_id          INT UNSIGNED NOT NULL,
+    komponen_id       INT UNSIGNED NOT NULL,
+    nilai             DECIMAL(5,2) NOT NULL,
+
+    PRIMARY KEY (nilai_komponen_id),
+
+    UNIQUE KEY uq_nilai_komponen (nilai_id, komponen_id),
+    KEY idx_nilai_komponen_komponen (komponen_id),
+
+    CONSTRAINT fk_nilai_komponen_nilai
+        FOREIGN KEY (nilai_id)
+        REFERENCES nilai_mahasiswa (nilai_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_nilai_komponen_master
+        FOREIGN KEY (komponen_id)
+        REFERENCES komponen_penilaian (komponen_id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT chk_nilai_komponen_rentang
+        CHECK (nilai BETWEEN 0 AND 100)
+) ENGINE=InnoDB;
+
+
+-- =====================================================================
+-- 19. IP SEMESTER
+
 --
 -- Menyimpan hasil perhitungan IPS jika nanti digunakan oleh backend.
 -- =====================================================================
