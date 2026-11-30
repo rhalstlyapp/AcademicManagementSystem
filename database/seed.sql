@@ -395,7 +395,42 @@ WHERE p.kode_prodi = 'TI';
 
 
 -- =====================================================================
--- 8. PRASYARAT MATA KULIAH
+-- 8. KOMPONEN PENILAIAN DEFAULT
+-- =====================================================================
+--
+-- Bobot default untuk demo:
+--   Kehadiran 10%
+--   Tugas      20%
+--   UTS        30%
+--   UAS        40%
+--
+-- Bobot ini adalah konfigurasi demo aplikasi, bukan aturan universal
+-- semua perguruan tinggi.
+-- =====================================================================
+
+INSERT IGNORE INTO komponen_penilaian
+    (mk_id, nama_komponen, bobot, urutan)
+SELECT mk_id, 'Kehadiran', 10.00, 1
+FROM mata_kuliah;
+
+INSERT IGNORE INTO komponen_penilaian
+    (mk_id, nama_komponen, bobot, urutan)
+SELECT mk_id, 'Tugas', 20.00, 2
+FROM mata_kuliah;
+
+INSERT IGNORE INTO komponen_penilaian
+    (mk_id, nama_komponen, bobot, urutan)
+SELECT mk_id, 'UTS', 30.00, 3
+FROM mata_kuliah;
+
+INSERT IGNORE INTO komponen_penilaian
+    (mk_id, nama_komponen, bobot, urutan)
+SELECT mk_id, 'UAS', 40.00, 4
+FROM mata_kuliah;
+
+
+-- =====================================================================
+-- 9. PRASYARAT MATA KULIAH
 -- =====================================================================
 
 INSERT IGNORE INTO prasyarat_mk
